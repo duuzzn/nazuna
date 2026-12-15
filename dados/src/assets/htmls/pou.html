@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>NAZUNA POU</title>
+<style>
+:root{--gold:#ffd36b;--mint:#8df3c2;--ink:#142331;--panel:#20394b}
+*{box-sizing:border-box}body{margin:0;padding:18px 14px 28px;background:radial-gradient(circle at 50% 0,#314e63,#101a29 70%);color:#fff;font-family:Arial,sans-serif}
+.app{max-width:520px;margin:auto;border:2px solid #d6a94d;border-radius:26px;padding:16px;background:linear-gradient(155deg,#29485a,#122435);box-shadow:0 12px 32px #0009,inset 0 0 0 4px #ffffff12}
+h1{margin:2px 0 4px;text-align:center;color:var(--gold);font-size:30px;letter-spacing:3px}.sub{text-align:center;color:#c2d2df;margin-bottom:15px;font-size:13px}
+.name{display:flex;gap:8px;justify-content:center;margin-bottom:12px}.name input{width:55%;min-width:0;border:1px solid #6e8a9c;border-radius:12px;background:#102333;color:white;padding:10px;font-size:15px;text-align:center}
+.petroom{position:relative;overflow:hidden;min-height:260px;border:3px solid #d7ae5c;border-radius:22px;background:linear-gradient(#82d9df 0 58%,#82bd79 58% 100%);display:grid;place-items:center}
+.sun{position:absolute;right:22px;top:18px;width:44px;height:44px;border-radius:50%;background:#ffe58b;box-shadow:0 0 28px #fff2a7}
+.cloud{position:absolute;left:25px;top:35px;font-size:36px;opacity:.8}
+.pet{position:relative;margin-top:20px;width:148px;height:170px;border-radius:48% 48% 43% 43%;background:linear-gradient(145deg,#b88a5d,#765038 70%);border:4px solid #563b2c;box-shadow:inset -12px -9px 0 #39271c33,0 14px 12px #243b3766;transition:transform .2s}
+.pet:before{content:"";position:absolute;top:-10px;left:23px;width:35px;height:22px;border-radius:50%;background:#c69b6c;transform:rotate(-20deg)}
+.eyes{position:absolute;top:58px;left:30px;right:30px;display:flex;justify-content:space-between}.eye{width:19px;height:25px;border-radius:50%;background:#fff;position:relative}.eye:after{content:"";position:absolute;width:9px;height:13px;left:6px;top:7px;border-radius:50%;background:#182532}
+.mouth{position:absolute;top:101px;left:59px;width:27px;height:14px;border-bottom:4px solid #40231d;border-radius:0 0 50% 50%}
+.cheek{position:absolute;top:91px;width:19px;height:10px;border-radius:50%;background:#e88a83aa}.c1{left:15px}.c2{right:15px}
+.pet.sleep{transform:rotate(8deg) translateY(8px)}.pet.sleep .eye{height:4px;margin-top:10px;background:#49352b}.pet.sleep .eye:after{display:none}
+.pet.happy{animation:bounce .5s ease 2}@keyframes bounce{50%{transform:translateY(-14px) rotate(-4deg)}}
+.status{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}
+.stat{background:#122838;border:1px solid #4c6c7e;border-radius:13px;padding:9px}.statline{display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;color:#e6f0f4}.bar{height:9px;background:#314959;border-radius:20px;overflow:hidden}.fill{height:100%;width:70%;border-radius:20px;background:linear-gradient(90deg,#54d99c,#b7f37e);transition:width .3s}.fill.low{background:linear-gradient(90deg,#ff765f,#ffc05c)}
+.coins{text-align:center;background:#122838;border:1px solid #4c6c7e;border-radius:12px;padding:10px;color:var(--gold);font-weight:bold;margin-bottom:12px}
+.actions{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.actions button,.bottom button{border:0;border-radius:13px;padding:13px 8px;color:#fff;font-weight:bold;font-size:15px;background:linear-gradient(#416d83,#234256);box-shadow:0 4px 0 #102635;cursor:pointer}.actions button:active,.bottom button:active{transform:translateY(3px);box-shadow:0 1px 0 #102635}.actions button span{display:block;font-size:22px;margin-bottom:4px}.actions .play{background:linear-gradient(#42b982,#19734f)}.actions .sleep{background:linear-gradient(#7569b7,#403b78)}
+.bottom{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:13px}.bottom button{background:linear-gradient(#d3a64f,#93672c);color:#201b13}
+#msg{min-height:25px;text-align:center;color:#d7e8ef;font-size:13px;margin-top:13px}.foot{text-align:center;color:#8fa8b8;font-size:11px;margin-top:9px}
+</style>
+</head>
+<body>
+<main class="app">
+<h1>🐾 NAZUNA POU</h1><div class="sub">SEU PET VIRTUAL • CUIDE DELE TODOS OS DIAS</div>
+<div class="name"><input id="petName" maxlength="14" value="Pou" aria-label="Nome do Pou"><button id="rename" style="border:0;border-radius:12px;padding:0 13px;background:#d3a64f;color:#241b10;font-weight:bold">OK</button></div>
+<section class="petroom"><div class="sun"></div><div class="cloud">☁️</div><div id="pet" class="pet"><div class="eyes"><i class="eye"></i><i class="eye"></i></div><div class="cheek c1"></div><div class="cheek c2"></div><div class="mouth"></div></div></section>
+<section class="status" id="stats"></section>
+<div class="coins">🪙 <span id="coins">30</span> moedas</div>
+<section class="actions">
+<button data-action="feed"><span>🍔</span>Alimentar</button><button data-action="bath"><span>🧼</span>Dar banho</button>
+<button class="play" data-action="play"><span>⚽</span>Brincar</button><button class="sleep" data-action="sleep"><span>🌙</span>Dormir / acordar</button>
+</section>
+<div class="bottom"><button id="snack">🍎 Comprar comida · 5</button><button id="game">🎯 Mini desafio · + moedas</button></div>
+<div id="msg" role="status">Oi! Cuide de mim! 💛</div>
+<div class="foot">Seu progresso fica salvo neste dispositivo.</div>
+</main>
+<script>
+(function(){
+const KEY='nazuna_pou_v1';
+const defaults={name:'Pou',hunger:78,clean:82,fun:75,energy:80,health:100,coins:30,sleeping:false,last:Date.now()};
+let state=defaults;
+try{const old=JSON.parse(localStorage.getItem(KEY)||'null');if(old)state={...defaults,...old}}catch(e){}
+const $=id=>document.getElementById(id);
+const clamp=n=>Math.max(0,Math.min(100,Math.round(n)));
+function save(){state.last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+function decay(){const mins=Math.max(0,Math.min(720,(Date.now()-state.last)/60000));if(mins>0){state.hunger=clamp(state.hunger-mins*.18);state.clean=clamp(state.clean-mins*.11);state.fun=clamp(state.fun-mins*.12);state.energy=clamp(state.energy+(state.sleeping?mins*.45:-mins*.08));state.health=clamp(state.health+(state.hunger<15||state.clean<12?-mins*.08:mins*.025));state.last=Date.now()}}
+function render(){
+$('petName').value=state.name;$('coins').textContent=state.coins;
+const items=[['hunger','🍗 Fome'],['clean','🧼 Higiene'],['fun','🎈 Diversão'],['energy','⚡ Energia'],['health','❤️ Saúde']];
+$('stats').innerHTML=items.map(([k,label])=>'<div class="stat"><div class="statline"><span>'+label+'</span><b>'+state[k]+'%</b></div><div class="bar"><div class="fill '+(state[k]<30?'low':'')+'" style="width:'+state[k]+'%"></div></div></div>').join('');
+$('pet').classList.toggle('sleep',state.sleeping);
+$('msg').textContent=state.sleeping?'Zzz... estou descansando. 😴':state.health<30?'Não estou me sentindo bem... 💔':'Estou feliz por estar com você! 💛';
+}
+function say(t){$('msg').textContent=t;save();render()}
+function act(a){
+if(a==='feed'){if(state.coins<3)return say('Você precisa de 3 moedas para comprar comida.');state.coins-=3;state.hunger=clamp(state.hunger+28);state.health=clamp(state.health+3);say('Nhac nhac! Que delícia! 🍔')}
+if(a==='bath'){state.clean=clamp(state.clean+38);state.fun=clamp(state.fun+4);say('Banho tomado! Estou cheirosinho! 🫧')}
+if(a==='play'){if(state.energy<12)return say('Estou cansado. Deixe-me dormir um pouco.');state.fun=clamp(state.fun+24);state.energy=clamp(state.energy-14);state.hunger=clamp(state.hunger-7);$('pet').classList.add('happy');setTimeout(()=>$('pet').classList.remove('happy'),1100);say('Ebaaa! Adoro brincar! ⚽')}
+if(a==='sleep'){state.sleeping=!state.sleeping;say(state.sleeping?'Boa noite! 😴':'Bom dia! Vamos brincar! ☀️')}
+}
+document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>act(b.dataset.action)));
+$('rename').addEventListener('click',()=>{const n=$('petName').value.trim().slice(0,14);if(n)state.name=n;say('Agora meu nome é '+state.name+'! 🐾')});
+$('snack').addEventListener('click',()=>{if(state.coins<5)return say('Moedas insuficientes!');state.coins-=5;state.hunger=clamp(state.hunger+48);say('Comprei uma maçã deliciosa! 🍎')});
+$('game').addEventListener('click',()=>{if(state.energy<8)return say('Estou sem energia para jogar.');const win=Math.random()>.35;state.energy=clamp(state.energy-8);if(win){const prize=5+Math.floor(Math.random()*11);state.coins+=prize;say('Você venceu o desafio e ganhou '+prize+' moedas! 🎉')}else say('Quase! Tente de novo para ganhar moedas. 💪')});
+decay();render();save();
+setInterval(()=>{decay();save();render()},60000);
+})();
+</script>
+</body></html>
