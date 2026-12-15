@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<title>Nazuna • Xadrez</title>
+<style>
+:root{color-scheme:dark;--bg:#10131b;--panel:#1c2230;--muted:#aab2c5;--gold:#d8ad61;--light:#f0d9b5;--dark:#9b704f;--green:#79a86b}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#283044,#10131b 55%);color:#f7f4ee;font-family:system-ui,-apple-system,Segoe UI,sans-serif;display:flex;justify-content:center;padding:20px 12px env(safe-area-inset-bottom)}
+main{width:min(100%,520px);display:flex;flex-direction:column;gap:14px}.top{text-align:center}.top h1{margin:0;color:var(--gold);font-size:1.65rem;letter-spacing:.08em}.top p{margin:5px 0;color:var(--muted);font-size:.9rem}
+.panel{background:#1c2230dd;border:1px solid #ffffff18;border-radius:16px;padding:13px;box-shadow:0 12px 35px #0005}
+#status{text-align:center;font-weight:650;min-height:25px}.meta{display:flex;justify-content:space-between;color:var(--muted);font-size:.82rem;margin-top:5px}
+#board{width:min(100%,480px);aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);margin:auto;border:5px solid #342a24;border-radius:8px;overflow:hidden;box-shadow:0 12px 30px #0007;touch-action:pan-y}
+.square{border:0;border-radius:0;display:flex;align-items:center;justify-content:center;position:relative;padding:0;min-width:0;aspect-ratio:1;font-size:clamp(27px,8vw,52px);line-height:1;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.square.light{background:var(--light)}.square.dark{background:var(--dark)}.square.selected{box-shadow:inset 0 0 0 4px #e4c34d}.square.last{box-shadow:inset 0 0 0 4px #e4c34d88}
+.square.target:after{content:"";position:absolute;width:24%;height:24%;border-radius:50%;background:#246a39a8}.square.capture:after{content:"";position:absolute;inset:5%;border:4px solid #246a39b8;border-radius:50%}
+.piece{filter:drop-shadow(0 2px 1px #0005);z-index:1}.white{color:#fffaf0;text-shadow:0 1px 2px #453b31,0 0 2px #453b31}.black{color:#222;text-shadow:0 1px 1px #fff8}
+.actions{display:flex;gap:8px;justify-content:center}.actions button{background:#333d50;color:white;border:1px solid #ffffff20;border-radius:10px;padding:11px 15px;font-weight:650}
+.note{text-align:center;color:var(--muted);font-size:.78rem;line-height:1.5}.error{color:#ffaaa3}
+</style>
+</head>
+<body><main>
+<header class="top"><h1>♟ NAZUNA XADREZ</h1><p>Partida online • dois jogadores • em tempo real</p></header>
+<section class="panel"><div id="status">Conectando à partida…</div><div class="meta"><span id="color"></span><span id="turn"></span></div></section>
+<section class="panel"><div id="board" aria-label="Tabuleiro de xadrez"></div></section>
+<section class="panel"><div class="actions"><button id="refresh">Atualizar</button><button id="flip">Virar tabuleiro</button></div><p class="note">Toque em uma peça e depois na casa de destino. O tabuleiro do adversário atualiza automaticamente.</p></section>
+</main>
+<script>
+const token=location.pathname.split('/').filter(Boolean).pop();
+const glyph={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♟'};
+let state=null,selected=null,flipped=false,lastKey='',busy=false;
+const boardEl=document.getElementById('board'),statusEl=document.getElementById('status');
+const sq=(r,c)=>String.fromCharCode(97+c)+(8-r);
+async function api(path,opts={}){const res=await fetch(path,{...opts,headers:{'Content-Type':'application/json',...(opts.headers||{})}});const data=await res.json();if(!res.ok)throw new Error(data.error||'Falha na comunicação');return data}
+function render(){
+ if(!state)return;
+ const rows=Array.from({length:8},(_,r)=>Array.from({length:8},(_,c)=>({r,c}))).flat();
+ boardEl.innerHTML='';
+ const ordered=flipped?rows.slice().reverse().map(({r,c})=>({r:7-r,c:7-c})):rows;
+ for(const {r,c} of ordered){
+  const name=sq(r,c),piece=state.board[r][c],btn=document.createElement('button');
+  btn.className='square '+((r+c)%2?'dark':'light');
+  if(selected===name)btn.classList.add('selected');
+  if(state.lastMove===lastKey && false)btn.classList.add('last');
+  const legal=(state.legalMoves||[]).filter(m=>m.from===selected&&m.to===name);
+  if(legal.length)btn.classList.add(piece?'capture':'target');
+  if(piece){const span=document.createElement('span');span.className='piece '+(piece.color==='w'?'white':'black');span.textContent=glyph[piece.piece];btn.appendChild(span)}
+  btn.addEventListener('click',()=>tap(name,piece));boardEl.appendChild(btn);
+ }
+ document.getElementById('color').textContent='Você joga de '+(state.playerColor==='w'?'brancas':'pretas');
+ document.getElementById('turn').textContent='Vez: '+(state.turn==='w'?'brancas':'pretas');
+ statusEl.textContent=state.finished?'🏁 '+state.status:(state.turn===state.playerColor?'Sua vez! '+state.status:'Aguardando o adversário… '+state.status);
+}
+async function load(){try{const next=await api('/api/chess/'+token);state=next;selected=null;render()}catch(e){statusEl.textContent=e.message;statusEl.classList.add('error')}}
+async function tap(name,piece){
+ if(!state||busy||state.finished||state.turn!==state.playerColor)return;
+ if(!selected){if(piece&&piece.color===state.playerColor){selected=name;render()}return}
+ const candidates=(state.legalMoves||[]).filter(m=>m.from===selected&&m.to===name);
+ if(candidates.length){
+  let promo='';
+  if(candidates.some(m=>m.promotion)){promo=(prompt('Promover para: dama (q), torre (r), bispo (b) ou cavalo (n)','q')||'q').toLowerCase();if(!'qrbn'.includes(promo))promo='q'}
+  busy=true;try{const result=await api('/api/chess/'+token+'/move',{method:'POST',body:JSON.stringify({from:selected,to:name,promotion:promo})});if(!result.success)throw new Error(result.message||'Jogada inválida');await load()}catch(e){statusEl.textContent=e.message;statusEl.classList.add('error')}finally{busy=false}
+  return;
+ }
+ selected=piece&&piece.color===state.playerColor?name:null;render();
+}
+document.getElementById('refresh').addEventListener('click',load);
+document.getElementById('flip').addEventListener('click',()=>{flipped=!flipped;render()});
+load();setInterval(load,1400);
+</script></body></html>
