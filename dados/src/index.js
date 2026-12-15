@@ -632,6 +632,7 @@ const {
   emojiMix,
   upload,
   tictactoe,
+  chess,
   toolsJson,
   vabJson,
   Lyrics,
@@ -4785,6 +4786,30 @@ Código: *${roleCode}*`,
             }
           } catch (relError) {
             console.warn('[RELATIONSHIP] Error processing relationship response:', relError.message);
+          }
+        }
+
+        if (chess && chess.hasPendingInvitation(from) && budy2) {
+          const result = chess.processInvitationResponse(from, sender, budy2.toLowerCase().trim());
+          if (result.success) {
+            await nazu.sendMessage(from, { text: result.message, mentions: result.mentions || [] });
+          }
+        }
+        if (chess && chess.hasActiveGame(from) && budy2) {
+          const chessInput = budy2.trim().toLowerCase();
+          if (['xadrezfim', 'fimxadrez', 'chessend'].includes(chessInput)) {
+            const result = chess.endGame(from, sender);
+            await nazu.sendMessage(from, { text: result.message, mentions: result.mentions || [] });
+            return;
+          }
+          if (/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(chessInput)) {
+            const result = chess.makeMove(from, sender, chessInput);
+            if (result.success) {
+              await nazu.sendMessage(from, { text: result.message, mentions: result.mentions || [] });
+            } else if (result.message) {
+              await reply(result.message);
+            }
+            return;
           }
         }
 
@@ -30319,6 +30344,19 @@ ${prefix}setpersonalidade kuudere | Você é uma garota fria e inteligente chama
           reply("ocorreu um erro 💔");
         }
         break;
+      case 'xadrez':
+      case 'chess':
+        {
+          if (!isGroup) return reply("♟️ O xadrez multiplayer só funciona em grupos.");
+          if (!menc_os2) return reply(`Marque alguém para desafiar!\n\nUso: ${prefix}xadrez @usuario`);
+          if (!chess || typeof chess.invitePlayer !== 'function') {
+            return reply("Sistema de xadrez temporariamente indisponível.");
+          }
+          const result = chess.invitePlayer(from, sender, menc_os2);
+          await nazu.sendMessage(from, { text: result.message, mentions: result.mentions || [] });
+          break;
+        }
+
       case 'ttt':
       case 'jogodavelha':
       case 'tictactoe':
