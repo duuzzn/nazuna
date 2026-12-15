@@ -106,32 +106,76 @@ const execAsync = promisify(exec);
 import { parseHTML } from 'linkedom';
 import axios from 'axios';
 
-// Baixa mídias antes de enviar: aceita URL direta e páginas do Imgpile.
+// Baixa mídias de links diretos e páginas do ImgPile, tentando variantes do CDN.
 async function baixarMidiaInteracao(media) {
   const entrada = typeof media === 'string' ? media : media?.url;
   if (!entrada || typeof entrada !== 'string') throw new Error('Mídia sem URL válida.');
+
+  const headers = {
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+    'Accept': 'video/mp4,video/webm,image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+    'Referer': 'https://imgpile.com/',
+    'Origin': 'https://imgpile.com'
+  };
+
   const baixar = async (url) => {
     const resposta = await axios.get(url, {
-      responseType: 'arraybuffer', timeout: 30000,
-      maxContentLength: 20 * 1024 * 1024, maxBodyLength: 20 * 1024 * 1024,
-      maxRedirects: 5, headers: { 'User-Agent': 'Mozilla/5.0' }
+      responseType: 'arraybuffer',
+      timeout: 45000,
+      maxContentLength: 40 * 1024 * 1024,
+      maxBodyLength: 40 * 1024 * 1024,
+      maxRedirects: 8,
+      headers
     });
-    return { dados: Buffer.from(resposta.data), tipo: String(resposta.headers['content-type'] || '').toLowerCase() };
+    const tipo = String(resposta.headers['content-type'] || '').toLowerCase();
+    const dados = Buffer.from(resposta.data);
+    if (!tipo.startsWith('video/') && !tipo.startsWith('image/')) {
+      throw new Error('O servidor não retornou um arquivo de mídia (' + tipo + ').');
+    }
+    return { dados, tipo, url };
   };
-  let arquivo = await baixar(entrada);
-  if (arquivo.tipo.includes('text/html')) {
-    const html = arquivo.dados.toString('utf8');
-    const candidatos = [
-      html.match(/<meta[^>]+property=["']og:video(?::url)?["'][^>]+content=["']([^"']+)/i)?.[1],
-      html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:video(?::url)?["']/i)?.[1],
-      html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)/i)?.[1],
-      html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i)?.[1]
-    ].filter(Boolean);
-    if (!candidatos.length) throw new Error('A página não forneceu link direto de mídia.');
-    arquivo = await baixar(new URL(candidatos[0], entrada).href);
+
+  let pagina;
+  try {
+    pagina = await baixar(entrada);
+    return { buffer: pagina.dados, mimetype: pagina.tipo, video: pagina.tipo.startsWith('video/') };
+  } catch (erro) {
+    if (!/imgpile\.com\/m\//i.test(entrada)) throw erro;
   }
-  if (!arquivo.tipo.startsWith('video/') && !arquivo.tipo.startsWith('image/')) throw new Error('O endereço não retornou imagem ou vídeo.');
-  return { buffer: arquivo.dados, mimetype: arquivo.tipo, video: arquivo.tipo.startsWith('video/') };
+
+  const respostaPagina = await axios.get(entrada, {
+    timeout: 30000,
+    maxRedirects: 8,
+    headers: { ...headers, 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' }
+  });
+  const html = String(respostaPagina.data || '');
+  const candidatos = [
+    html.match(/<meta[^>]+property=["']og:video(?::url)?["'][^>]+content=["']([^"']+)/i)?.[1],
+    html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:video(?::url)?["']/i)?.[1],
+    html.match(/<meta[^>]+name=["']twitter:player:stream["'][^>]+content=["']([^"']+)/i)?.[1],
+    html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+name=["']twitter:player:stream["']/i)?.[1]
+  ].filter(Boolean).map(url => new URL(url.replace(/&amp;/g, '&'), entrada).href);
+
+  const urls = [];
+  for (const url of candidatos) {
+    urls.push(url);
+    // O ImgPile documenta a URL original sem o sufixo de tamanho; alguns previews usam _lg.
+    if (/_(?:lg|xs)\.mp4(?:\?|$)/i.test(url)) {
+      urls.push(url.replace(/_(?:lg|xs)(\.mp4(?:\?|$))/i, '$1'));
+    }
+  }
+
+  let ultimoErro;
+  for (const url of [...new Set(urls)]) {
+    try {
+      const arquivo = await baixar(url);
+      return { buffer: arquivo.dados, mimetype: arquivo.tipo, video: arquivo.tipo.startsWith('video/') };
+    } catch (erro) {
+      ultimoErro = erro;
+      console.warn('[MIDIA INTERACAO] Falha ao baixar variante:', url, erro.response?.status || erro.message);
+    }
+  }
+  throw new Error('Não foi possível baixar a mídia do ImgPile: ' + (ultimoErro?.response?.status || ultimoErro?.message || 'URL direta não encontrada.'));
 }
 
 import pathz from 'path';
