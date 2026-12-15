@@ -32800,17 +32800,22 @@ ${nivelSorte >= 70 ? '🎉 Hoje é seu dia de sorte!' : nivelSorte >= 40 ? '🤔
           let responseText = GamezinData[command].replaceAll('#nome#', `@${getUserName(menc_os2)}`) || `Voce acabou de dar um(a) ${command} no(a) @${getUserName(menc_os2)}`;
           let media = gamesData.games2[command];
           if (media?.image) {
+            const arquivo = await baixarMidiaInteracao(media.image);
             await nazu.sendMessage(from, {
-              image: media.image,
+              image: arquivo.buffer,
+              mimetype: arquivo.mimetype,
               caption: responseText,
               mentions: [menc_os2]
             });
           } else if (media?.video) {
+            const arquivo = await baixarMidiaInteracao(media.video);
+            if (!arquivo.video) throw new Error('O link configurado não retornou um vídeo.');
             await nazu.sendMessage(from, {
-              video: media.video,
+              video: arquivo.buffer,
+              mimetype: arquivo.mimetype,
               caption: responseText,
               mentions: [menc_os2],
-              gifPlayback: true
+              gifPlayback: arquivo.mimetype === 'video/mp4'
             });
           } else {
             await nazu.sendMessage(from, {
