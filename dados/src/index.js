@@ -19970,14 +19970,23 @@ ${prefix}addsubbot @152656307871952`
                 return reply('❌ Não foi possível obter o link do vídeo.');
               }
 
-              await nazu.sendMessage(from, {
-                [datinha.type || 'video']: {
-                  url: urlz
+              const videoResponse = await fetch(urlz, {
+                headers: {
+                  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36',
+                  'Referer': 'https://www.tiktok.com/',
+                  'Accept': '*/*'
                 },
-                caption: datinha.title || undefined
-              }, {
-                quoted: info
+                signal: AbortSignal.timeout(60000)
               });
+              if (!videoResponse.ok) throw new Error(`TikTok bloqueou o download (HTTP ${videoResponse.status})`);
+              const videoBuffer = Buffer.from(await videoResponse.arrayBuffer());
+              if (!videoBuffer.length) throw new Error('TikTok retornou arquivo vazio');
+
+              await nazu.sendMessage(from, {
+                [datinha.type || 'video']: videoBuffer,
+                mimetype: datinha.mime || 'video/mp4',
+                caption: datinha.title || undefined
+              }, { quoted: info });
             })
             .catch(async (e) => {
               console.error('Erro no comando TikTok (promise):', e);
