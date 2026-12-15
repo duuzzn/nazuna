@@ -269,8 +269,11 @@ async function main() {
 
     const hasSession = await checkAutoConnect();
     if (hasSession) {
-      mensagem('📷 Sessão de QR Code detectada. Conectando automaticamente...');
+      mensagem('📷 Sessão existente detectada. Conectando automaticamente...');
       startBot(false);
+    } else if (process.env.NAZUNA_CODE_MODE === '1') {
+      mensagem('🔑 Modo de pareamento ativado pela variável NAZUNA_CODE_MODE.');
+      startBot(true);
     } else {
       const { method } = await promptConnectionMethod();
       startBot(method === 'code');
