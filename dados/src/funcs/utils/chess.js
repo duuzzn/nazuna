@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 const FILES = 'abcdefgh';
 const GLYPH = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
 const DIRS = { n:[-33,-31,-18,-14,14,18,31,33], b:[-17,-15,15,17], r:[-16,-1,1,16], q:[-17,-16,-15,-1,1,15,16,17], k:[-17,-16,-15,-1,1,15,16] };
@@ -205,7 +206,7 @@ function webState(token) {
     status: st.text, finished: st.done, lastMove: game.lastMove
   };
 }
-function webMove(token, from, to, promotion = 'q') {
+function webMove(token, from, to, promotion = '') {
   const access = webTokens.get(token);
   if (!access) return { success:false, message:'Link inválido ou expirado.' };
   const result = makeMove(access.group, access.player, String(from || '') + String(to || '') + (promotion || ''));
