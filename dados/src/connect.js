@@ -10,6 +10,8 @@ import { readFile } from 'fs/promises';
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import crypto from 'crypto';
+import { createServer } from 'node:http';
+import chessWeb from './funcs/utils/chess.js';
 import axios from 'axios';
 import util from 'util';
 import PerformanceOptimizer from './utils/performanceOptimizer.js';
@@ -20,6 +22,47 @@ import { initCaptchaIndex, loadCaptchaJson, saveCaptchaJson } from './utils/capt
 import CaptchaIndex from './utils/captchaIndex.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
+
+const chessPagePath = join(__dirname, 'assets', 'htmls', 'chess.html');
+const chessHttpServer = createServer(async (req, res) => {
+  const url = new URL(req.url || '/', 'http://localhost');
+  const json = (code, data) => {
+    res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*' });
+    res.end(JSON.stringify(data));
+  };
+  try {
+    if (req.method === 'GET' && url.pathname === '/health') return json(200, { ok:true, service:'nazuna-chess' });
+    const page = url.pathname.match(/^\\/chess\\/([a-f0-9]{48})\\/?$/);
+    if (req.method === 'GET' && page) {
+      const html = await fs.readFile(chessPagePath, 'utf8');
+      res.writeHead(200, { 'content-type':'text/html; charset=utf-8', 'cache-control':'no-store', 'x-content-type-options':'nosniff' });
+      return res.end(html);
+    }
+    const api = url.pathname.match(/^\\/api\\/chess\\/([a-f0-9]{48})(\\/move)?$/);
+    if (api && req.method === 'GET' && !api[2]) {
+      const state = chessWeb.webState(api[1]);
+      return state ? json(200, state) : json(404, { error:'Partida não encontrada ou encerrada.' });
+    }
+    if (api && req.method === 'POST' && api[2]) {
+      let raw = '';
+      for await (const chunk of req) {
+        raw += chunk;
+        if (raw.length > 2048) return json(413, { error:'Requisição muito grande.' });
+      }
+      const body = JSON.parse(raw || '{}');
+      const result = chessWeb.webMove(api[1], body.from, body.to, body.promotion || '');
+      return result.success ? json(200, result) : json(400, { error:result.message || 'Jogada recusada.' });
+    }
+    return json(404, { error:'Não encontrado.' });
+  } catch (error) {
+    console.error('[CHESS WEB]', error);
+    return json(500, { error:'Erro interno no servidor de xadrez.' });
+  }
+});
+const chessHttpPort = Number(process.env.PORT || 3000);
+chessHttpServer.listen(chessHttpPort, '0.0.0.0', () => console.log('[CHESS WEB] Servidor HTTP ativo na porta ' + chessHttpPort));
+chessHttpServer.on('error', error => console.error('[CHESS WEB] Falha no servidor HTTP:', error));
+
 const modules = await import('./funcs/exports.js');
 const {
     canvas
