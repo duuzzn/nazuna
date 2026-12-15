@@ -1,0 +1,91 @@
+{
+  "pairs": {
+    "277369726173255@lid::56478887100587@lid": {
+      "users": [
+        "277369726173255@lid",
+        "56478887100587@lid"
+      ],
+      "status": "namoro",
+      "stages": {
+        "namoro": {
+          "since": "2026-12-12T19:27:04.925Z",
+          "requestedBy": "277369726173255@lid",
+          "acceptedBy": "56478887100587@lid",
+          "groupId": "120363413423258849@g.us",
+          "requestedAt": "2026-12-12T19:26:36.720Z",
+          "acceptedAt": "2026-12-12T19:27:04.925Z"
+        },
+        "brincadeira": {
+          "since": "2026-12-12T19:27:04.925Z",
+          "requestedBy": "277369726173255@lid",
+          "acceptedBy": "56478887100587@lid",
+          "groupId": "120363413423258849@g.us",
+          "requestedAt": "2026-12-12T19:26:36.720Z",
+          "acceptedAt": "2026-12-12T19:27:04.925Z"
+        }
+      },
+      "history": [
+        {
+          "type": "namoro",
+          "requestedBy": "277369726173255@lid",
+          "acceptedBy": "56478887100587@lid",
+          "requestedAt": "2026-12-12T19:26:36.720Z",
+          "acceptedAt": "2026-12-12T19:27:04.925Z"
+        }
+      ],
+      "createdAt": "2026-12-12T19:27:04.925Z",
+      "updatedAt": "2026-12-12T19:27:04.925Z",
+      "terminatedAt": null,
+      "terminatedBy": null,
+      "lastStatus": "namoro"
+    }
+  },
+  "archived": [
+    {
+      "users": [
+        "173337028366359@lid",
+        "277369726173255@lid"
+      ],
+      "status": "terminado",
+      "stages": {
+        "namoro": {
+          "since": "2026-11-04T21:07:15.607Z",
+          "requestedBy": "173337028366359@lid",
+          "acceptedBy": "277369726173255@lid",
+          "groupId": "120363431878527662@g.us",
+          "requestedAt": "2026-11-04T21:07:08.008Z",
+          "acceptedAt": "2026-11-04T21:07:15.607Z"
+        },
+        "brincadeira": {
+          "since": "2026-11-04T21:07:15.607Z",
+          "requestedBy": "173337028366359@lid",
+          "acceptedBy": "277369726173255@lid",
+          "groupId": "120363431878527662@g.us",
+          "requestedAt": "2026-11-04T21:07:08.008Z",
+          "acceptedAt": "2026-11-04T21:07:15.607Z"
+        }
+      },
+      "history": [
+        {
+          "type": "namoro",
+          "requestedBy": "173337028366359@lid",
+          "acceptedBy": "277369726173255@lid",
+          "requestedAt": "2026-11-04T21:07:08.008Z",
+          "acceptedAt": "2026-11-04T21:07:15.607Z"
+        },
+        {
+          "type": "termino",
+          "previousStatus": "namoro",
+          "triggeredBy": "277369726173255@lid",
+          "endedAt": "2026-12-12T19:26:18.220Z"
+        }
+      ],
+      "createdAt": "2026-11-04T21:07:15.607Z",
+      "updatedAt": "2026-11-04T21:07:15.607Z",
+      "terminatedAt": "2026-12-12T19:26:18.220Z",
+      "terminatedBy": "277369726173255@lid",
+      "lastStatus": "namoro",
+      "finalStatus": "namoro"
+    }
+  ]
+}

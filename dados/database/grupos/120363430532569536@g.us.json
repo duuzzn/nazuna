@@ -1,0 +1,27 @@
+{
+  "mark": {},
+  "createdAt": "2026-12-15T08:28:07.733Z",
+  "groupName": "",
+  "modorpg": false,
+  "minMessage": null,
+  "moderators": [],
+  "allowedModCommands": [],
+  "mutedUsers": {},
+  "mutedUsers2": {},
+  "levelingEnabled": false,
+  "adminWhitelist": {},
+  "roles": {},
+  "roleMessages": {},
+  "contador": [
+    {
+      "id": "11386730111177@lid",
+      "msg": 1,
+      "cmd": 5,
+      "figu": 0,
+      "pushname": "die’",
+      "firstSeen": "2026-12-15T08:28:07.748Z",
+      "lastActivity": "2026-12-15T08:29:17.480Z"
+    }
+  ],
+  "modobrincadeira": true
+}

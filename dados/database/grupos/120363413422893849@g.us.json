@@ -1,0 +1,26 @@
+{
+  "mark": {},
+  "createdAt": "2026-10-31T22:42:32.281Z",
+  "groupName": "",
+  "modorpg": false,
+  "minMessage": null,
+  "moderators": [],
+  "allowedModCommands": [],
+  "mutedUsers": {},
+  "mutedUsers2": {},
+  "levelingEnabled": false,
+  "adminWhitelist": {},
+  "roles": {},
+  "roleMessages": {},
+  "contador": [
+    {
+      "id": "127144722231339@lid",
+      "msg": 5,
+      "cmd": 14,
+      "figu": 0,
+      "pushname": "edu",
+      "firstSeen": "2026-10-31T22:42:32.286Z",
+      "lastActivity": "2026-10-31T23:07:44.464Z"
+    }
+  ]
+}

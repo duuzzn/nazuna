@@ -1,0 +1,587 @@
+{
+  "mark": {},
+  "createdAt": "2026-11-06T16:15:06.548Z",
+  "groupName": "𝑶́𝑫𝑰𝑶 𝑶𝑵🩸 #𝑬𝑺𝑷𝑬𝑪𝑰𝑨𝑳",
+  "modorpg": false,
+  "minMessage": null,
+  "moderators": [],
+  "allowedModCommands": [],
+  "mutedUsers": {},
+  "mutedUsers2": {},
+  "levelingEnabled": false,
+  "adminWhitelist": {},
+  "roles": {},
+  "roleMessages": {},
+  "contador": [
+    {
+      "id": "86621672218836@lid",
+      "msg": 29,
+      "cmd": 0,
+      "figu": 3,
+      "pushname": "lice",
+      "firstSeen": "2026-11-06T16:15:06.553Z",
+      "lastActivity": "2026-11-08T22:47:40.151Z"
+    },
+    {
+      "id": "127144722231339@lid",
+      "msg": 0,
+      "cmd": 2,
+      "figu": 0,
+      "pushname": "edu",
+      "firstSeen": "2026-11-06T16:16:14.643Z",
+      "lastActivity": "2026-11-06T16:28:19.227Z"
+    },
+    {
+      "id": "24254519189639@lid",
+      "msg": 1,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "Usuário Desconhecido",
+      "firstSeen": "2026-11-06T16:33:47.278Z",
+      "lastActivity": "2026-11-06T16:33:47.278Z"
+    },
+    {
+      "id": "277369726173255@lid",
+      "msg": 40,
+      "cmd": 7,
+      "figu": 2,
+      "pushname": "duwzk’",
+      "firstSeen": "2026-11-06T17:24:48.259Z",
+      "lastActivity": "2026-11-08T22:58:28.716Z"
+    },
+    {
+      "id": "29171988348958@lid",
+      "msg": 2,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "Usuário Desconhecido",
+      "firstSeen": "2026-11-08T21:38:54.880Z",
+      "lastActivity": "2026-11-08T21:38:59.982Z"
+    },
+    {
+      "id": "232080604692555@lid",
+      "msg": 15,
+      "cmd": 4,
+      "figu": 0,
+      "pushname": "pietro",
+      "firstSeen": "2026-11-08T21:42:02.387Z",
+      "lastActivity": "2026-11-08T22:32:48.232Z"
+    },
+    {
+      "id": "171734971981976@lid",
+      "msg": 44,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "joao",
+      "firstSeen": "2026-11-08T21:42:13.864Z",
+      "lastActivity": "2026-11-08T22:56:14.528Z"
+    },
+    {
+      "id": "84590202986736@lid",
+      "msg": 52,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "freitas",
+      "firstSeen": "2026-11-08T21:43:15.701Z",
+      "lastActivity": "2026-11-08T22:48:42.626Z"
+    },
+    {
+      "id": "13538626117687@lid",
+      "msg": 8,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "Vik Membra Comum",
+      "firstSeen": "2026-11-08T21:45:45.262Z",
+      "lastActivity": "2026-11-08T21:48:34.308Z"
+    },
+    {
+      "id": "91642388291605@lid",
+      "msg": 1,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "Usuário Desconhecido",
+      "firstSeen": "2026-11-08T21:47:26.058Z",
+      "lastActivity": "2026-11-08T21:47:26.058Z"
+    },
+    {
+      "id": "223240035270844@lid",
+      "msg": 8,
+      "cmd": 0,
+      "figu": 2,
+      "pushname": "Miguel",
+      "firstSeen": "2026-11-08T21:59:21.833Z",
+      "lastActivity": "2026-11-08T22:36:50.595Z"
+    },
+    {
+      "id": "145351138930852@lid",
+      "msg": 20,
+      "cmd": 0,
+      "figu": 2,
+      "pushname": "satan'angel",
+      "firstSeen": "2026-11-08T22:12:33.329Z",
+      "lastActivity": "2026-11-08T22:47:42.454Z"
+    },
+    {
+      "id": "88494143729821@lid",
+      "msg": 9,
+      "cmd": 0,
+      "figu": 3,
+      "pushname": "idgaf",
+      "firstSeen": "2026-11-08T22:18:58.969Z",
+      "lastActivity": "2026-11-08T22:33:52.700Z"
+    },
+    {
+      "id": "150865793028298@lid",
+      "msg": 2,
+      "cmd": 0,
+      "figu": 1,
+      "pushname": "nick",
+      "firstSeen": "2026-11-08T22:20:04.223Z",
+      "lastActivity": "2026-11-08T22:35:42.123Z"
+    },
+    {
+      "id": "243318906699792@lid",
+      "msg": 2,
+      "cmd": 0,
+      "figu": 3,
+      "pushname": "Ana Julia",
+      "firstSeen": "2026-11-08T22:26:32.333Z",
+      "lastActivity": "2026-11-08T22:32:53.771Z"
+    },
+    {
+      "id": "26548098846721@lid",
+      "msg": 17,
+      "cmd": 0,
+      "figu": 1,
+      "pushname": "ᶜᵃʳˡᵒˢ ˢ៹ᵀ",
+      "firstSeen": "2026-11-08T22:26:32.364Z",
+      "lastActivity": "2026-11-08T22:58:31.360Z"
+    },
+    {
+      "id": "29468542423142@lid",
+      "msg": 1,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "olivia",
+      "firstSeen": "2026-11-08T22:26:33.241Z",
+      "lastActivity": "2026-11-08T22:26:33.241Z"
+    },
+    {
+      "id": "270983227269128@lid",
+      "msg": 7,
+      "cmd": 0,
+      "figu": 2,
+      "pushname": "fb’",
+      "firstSeen": "2026-11-08T22:26:39.600Z",
+      "lastActivity": "2026-11-08T22:46:38.619Z"
+    },
+    {
+      "id": "130017988190460@lid",
+      "msg": 1,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "Henrick menor capeta",
+      "firstSeen": "2026-11-08T22:26:44.206Z",
+      "lastActivity": "2026-11-08T22:26:44.206Z"
+    },
+    {
+      "id": "62694459744454@lid",
+      "msg": 1,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "n",
+      "firstSeen": "2026-11-08T22:26:57.702Z",
+      "lastActivity": "2026-11-08T22:26:57.702Z"
+    },
+    {
+      "id": "196237844320361@lid",
+      "msg": 19,
+      "cmd": 0,
+      "figu": 2,
+      "pushname": "gomes",
+      "firstSeen": "2026-11-08T22:27:09.942Z",
+      "lastActivity": "2026-11-08T22:35:41.598Z"
+    },
+    {
+      "id": "139381067251721@lid",
+      "msg": 4,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "Materazzo \n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤ",
+      "firstSeen": "2026-11-08T22:27:33.205Z",
+      "lastActivity": "2026-11-08T22:48:41.322Z"
+    },
+    {
+      "id": "107997741228148@lid",
+      "msg": 3,
+      "cmd": 0,
+      "figu": 1,
+      "pushname": "ts 1917",
+      "firstSeen": "2026-11-08T22:27:34.912Z",
+      "lastActivity": "2026-11-08T22:54:05.318Z"
+    },
+    {
+      "id": "22880062541983@lid",
+      "msg": 1,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "s",
+      "firstSeen": "2026-11-08T22:27:35.597Z",
+      "lastActivity": "2026-11-08T22:27:35.597Z"
+    },
+    {
+      "id": "96929274970135@lid",
+      "msg": 1,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "manu",
+      "firstSeen": "2026-11-08T22:27:38.261Z",
+      "lastActivity": "2026-11-08T22:27:38.261Z"
+    },
+    {
+      "id": "278503664652337@lid",
+      "msg": 4,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "tnc corinthians",
+      "firstSeen": "2026-11-08T22:27:54.663Z",
+      "lastActivity": "2026-11-08T22:28:54.993Z"
+    },
+    {
+      "id": "13761981231107@lid",
+      "msg": 3,
+      "cmd": 0,
+      "figu": 2,
+      "pushname": "Nicolas",
+      "firstSeen": "2026-11-08T22:28:02.382Z",
+      "lastActivity": "2026-11-08T22:29:35.288Z"
+    },
+    {
+      "id": "185014826365079@lid",
+      "msg": 1,
+      "cmd": 0,
+      "figu": 1,
+      "pushname": "ts🫯",
+      "firstSeen": "2026-11-08T22:28:13.526Z",
+      "lastActivity": "2026-11-08T22:28:13.526Z"
+    },
+    {
+      "id": "85745415008398@lid",
+      "msg": 6,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "desk maneirin",
+      "firstSeen": "2026-11-08T22:28:18.316Z",
+      "lastActivity": "2026-11-08T22:29:34.192Z"
+    },
+    {
+      "id": "276540780757207@lid",
+      "msg": 2,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "$",
+      "firstSeen": "2026-11-08T22:28:18.904Z",
+      "lastActivity": "2026-11-08T22:28:47.849Z"
+    },
+    {
+      "id": "211978815570004@lid",
+      "msg": 33,
+      "cmd": 0,
+      "figu": 2,
+      "pushname": "jb",
+      "firstSeen": "2026-11-08T22:28:33.872Z",
+      "lastActivity": "2026-11-08T22:45:55.385Z"
+    },
+    {
+      "id": "228797873934479@lid",
+      "msg": 27,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "Batista",
+      "firstSeen": "2026-11-08T22:28:43.760Z",
+      "lastActivity": "2026-11-08T22:38:27.905Z"
+    },
+    {
+      "id": "134127835680947@lid",
+      "msg": 3,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "Miguel",
+      "firstSeen": "2026-11-08T22:29:00.121Z",
+      "lastActivity": "2026-11-08T22:31:45.635Z"
+    },
+    {
+      "id": "125568318193800@lid",
+      "msg": 1,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "Adri💞",
+      "firstSeen": "2026-11-08T22:29:13.807Z",
+      "lastActivity": "2026-11-08T22:29:13.807Z"
+    },
+    {
+      "id": "64720996458524@lid",
+      "msg": 1,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "silva 📴",
+      "firstSeen": "2026-11-08T22:29:39.107Z",
+      "lastActivity": "2026-11-08T22:29:39.107Z"
+    },
+    {
+      "id": "274801386074166@lid",
+      "msg": 10,
+      "cmd": 0,
+      "figu": 1,
+      "pushname": "kay botezeli",
+      "firstSeen": "2026-11-08T22:29:44.164Z",
+      "lastActivity": "2026-11-08T22:32:57.875Z"
+    },
+    {
+      "id": "243220491559112@lid",
+      "msg": 3,
+      "cmd": 0,
+      "figu": 1,
+      "pushname": "madu",
+      "firstSeen": "2026-11-08T22:29:44.693Z",
+      "lastActivity": "2026-11-08T22:30:38.023Z"
+    },
+    {
+      "id": "156449166614687@lid",
+      "msg": 7,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "arthur szn",
+      "firstSeen": "2026-11-08T22:29:58.985Z",
+      "lastActivity": "2026-11-08T22:50:00.192Z"
+    },
+    {
+      "id": "199257139228790@lid",
+      "msg": 1,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "Usuário Desconhecido",
+      "firstSeen": "2026-11-08T22:30:03.191Z",
+      "lastActivity": "2026-11-08T22:30:03.191Z"
+    },
+    {
+      "id": "196495357821057@lid",
+      "msg": 2,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "joo's",
+      "firstSeen": "2026-11-08T22:30:05.471Z",
+      "lastActivity": "2026-11-08T22:30:18.020Z"
+    },
+    {
+      "id": "72246316023947@lid",
+      "msg": 2,
+      "cmd": 0,
+      "figu": 1,
+      "pushname": "Ana Paula 🙋🏻‍♀️",
+      "firstSeen": "2026-11-08T22:30:15.666Z",
+      "lastActivity": "2026-11-08T22:31:20.566Z"
+    },
+    {
+      "id": "72830599336138@lid",
+      "msg": 1,
+      "cmd": 0,
+      "figu": 1,
+      "pushname": "anny",
+      "firstSeen": "2026-11-08T22:30:16.319Z",
+      "lastActivity": "2026-11-08T22:30:19.142Z"
+    },
+    {
+      "id": "245848910864590@lid",
+      "msg": 1,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "medeiros zzk",
+      "firstSeen": "2026-11-08T22:30:43.248Z",
+      "lastActivity": "2026-11-08T22:30:43.248Z"
+    },
+    {
+      "id": "114010175324210@lid",
+      "msg": 4,
+      "cmd": 0,
+      "figu": 2,
+      "pushname": "🌑",
+      "firstSeen": "2026-11-08T22:31:11.485Z",
+      "lastActivity": "2026-11-08T22:43:23.028Z"
+    },
+    {
+      "id": "18241497862159@lid",
+      "msg": 2,
+      "cmd": 0,
+      "figu": 1,
+      "pushname": "𝑖𝑣𝑦 𝑏𝑟𝑢𝑥𝑎`",
+      "firstSeen": "2026-11-08T22:31:12.186Z",
+      "lastActivity": "2026-11-08T22:32:36.055Z"
+    },
+    {
+      "id": "136039448485973@lid",
+      "msg": 1,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "ㅤ",
+      "firstSeen": "2026-11-08T22:31:13.780Z",
+      "lastActivity": "2026-11-08T22:31:13.780Z"
+    },
+    {
+      "id": "208233755091110@lid",
+      "msg": 2,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "trindade chucrona.",
+      "firstSeen": "2026-11-08T22:31:18.110Z",
+      "lastActivity": "2026-11-08T22:31:29.074Z"
+    },
+    {
+      "id": "136601820770525@lid",
+      "msg": 47,
+      "cmd": 0,
+      "figu": 6,
+      "pushname": "Correia",
+      "firstSeen": "2026-11-08T22:32:43.826Z",
+      "lastActivity": "2026-11-08T22:47:16.566Z"
+    },
+    {
+      "id": "185268497858770@lid",
+      "msg": 1,
+      "cmd": 0,
+      "figu": 1,
+      "pushname": "𝑇𝑟𝑖𝑛𝑑𝑎𝑑𝑒                𝐴𝑍",
+      "firstSeen": "2026-11-08T22:34:22.694Z",
+      "lastActivity": "2026-11-08T22:34:22.694Z"
+    },
+    {
+      "id": "99296036823113@lid",
+      "msg": 1,
+      "cmd": 0,
+      "figu": 1,
+      "pushname": "facada",
+      "firstSeen": "2026-11-08T22:37:01.547Z",
+      "lastActivity": "2026-11-08T22:37:01.547Z"
+    },
+    {
+      "id": "68307948404922@lid",
+      "msg": 4,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "ice.",
+      "firstSeen": "2026-11-08T22:37:27.941Z",
+      "lastActivity": "2026-11-08T22:38:26.567Z"
+    },
+    {
+      "id": "112894020731003@lid",
+      "msg": 19,
+      "cmd": 0,
+      "figu": 1,
+      "pushname": "x",
+      "firstSeen": "2026-11-08T22:39:37.920Z",
+      "lastActivity": "2026-11-08T22:57:35.496Z"
+    },
+    {
+      "id": "157763426631842@lid",
+      "msg": 1,
+      "cmd": 0,
+      "figu": 1,
+      "pushname": "terrifide see you",
+      "firstSeen": "2026-11-08T22:40:39.992Z",
+      "lastActivity": "2026-11-08T22:40:39.992Z"
+    },
+    {
+      "id": "57321338212361@lid",
+      "msg": 1,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "atz",
+      "firstSeen": "2026-11-08T22:44:10.818Z",
+      "lastActivity": "2026-11-08T22:44:10.818Z"
+    },
+    {
+      "id": "143293144899693@lid",
+      "msg": 1,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "Usuário Desconhecido",
+      "firstSeen": "2026-11-08T22:45:49.161Z",
+      "lastActivity": "2026-11-08T22:45:49.161Z"
+    },
+    {
+      "id": "181333871607872@lid",
+      "msg": 1,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "Usuário Desconhecido",
+      "firstSeen": "2026-11-08T22:46:05.922Z",
+      "lastActivity": "2026-11-08T22:46:05.922Z"
+    },
+    {
+      "id": "128140802289842@lid",
+      "msg": 1,
+      "cmd": 0,
+      "figu": 1,
+      "pushname": "Astrin",
+      "firstSeen": "2026-11-08T22:47:20.031Z",
+      "lastActivity": "2026-11-08T22:47:20.031Z"
+    },
+    {
+      "id": "84684507738311@lid",
+      "msg": 3,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "sanntos membra comum",
+      "firstSeen": "2026-11-08T22:49:34.141Z",
+      "lastActivity": "2026-11-08T22:50:58.953Z"
+    },
+    {
+      "id": "222303816278143@lid",
+      "msg": 1,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "🪽",
+      "firstSeen": "2026-11-08T22:49:45.136Z",
+      "lastActivity": "2026-11-08T22:49:45.136Z"
+    },
+    {
+      "id": "18631719129317@lid",
+      "msg": 2,
+      "cmd": 0,
+      "figu": 3,
+      "pushname": "júlia",
+      "firstSeen": "2026-11-08T22:55:06.293Z",
+      "lastActivity": "2026-11-08T22:56:07.155Z"
+    },
+    {
+      "id": "31345493426193@lid",
+      "msg": 3,
+      "cmd": 0,
+      "figu": 2,
+      "pushname": "David",
+      "firstSeen": "2026-11-08T22:55:46.442Z",
+      "lastActivity": "2026-11-08T22:57:46.492Z"
+    },
+    {
+      "id": "30387682164954@lid",
+      "msg": 1,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "vik Membra Comum",
+      "firstSeen": "2026-11-08T22:56:29.500Z",
+      "lastActivity": "2026-11-08T22:56:29.500Z"
+    },
+    {
+      "id": "27523022848041@lid",
+      "msg": 1,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "Eduardo",
+      "firstSeen": "2026-11-08T22:58:08.340Z",
+      "lastActivity": "2026-11-08T22:58:08.340Z"
+    }
+  ],
+  "antilinkhard": true,
+  "antilinkcanal": true,
+  "soadm": true
+}

@@ -1,0 +1,12 @@
+node_modules/
+.git/
+.env
+.env.*
+*.log
+
+# Sessão do WhatsApp
+dados/database/qr-code/
+
+# Logs temporários
+dados/logs/
+dados/database/tmp/

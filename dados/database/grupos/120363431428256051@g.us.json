@@ -1,0 +1,35 @@
+{
+  "mark": {},
+  "createdAt": "2026-11-25T18:43:37.112Z",
+  "groupName": "priv das veveco",
+  "modorpg": false,
+  "minMessage": null,
+  "moderators": [],
+  "allowedModCommands": [],
+  "mutedUsers": {},
+  "mutedUsers2": {},
+  "levelingEnabled": false,
+  "adminWhitelist": {},
+  "roles": {},
+  "roleMessages": {},
+  "contador": [
+    {
+      "id": "277369726173255@lid",
+      "msg": 0,
+      "cmd": 2,
+      "figu": 0,
+      "pushname": "duwzk’",
+      "firstSeen": "2026-11-25T18:43:37.121Z",
+      "lastActivity": "2026-11-25T18:43:50.725Z"
+    },
+    {
+      "id": "127144722231339@lid",
+      "msg": 1,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "kited’",
+      "firstSeen": "2026-11-25T18:43:51.984Z",
+      "lastActivity": "2026-11-25T18:43:51.984Z"
+    }
+  ]
+}

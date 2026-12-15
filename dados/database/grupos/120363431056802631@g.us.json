@@ -1,0 +1,36 @@
+{
+  "mark": {},
+  "createdAt": "2026-12-12T16:05:57.176Z",
+  "groupName": "trio picadura",
+  "modorpg": false,
+  "minMessage": null,
+  "moderators": [],
+  "allowedModCommands": [],
+  "mutedUsers": {},
+  "mutedUsers2": {},
+  "levelingEnabled": false,
+  "adminWhitelist": {},
+  "roles": {},
+  "roleMessages": {},
+  "contador": [
+    {
+      "id": "277369726173255@lid",
+      "msg": 1,
+      "cmd": 16,
+      "figu": 0,
+      "pushname": "dwzk off’",
+      "firstSeen": "2026-12-12T16:05:57.183Z",
+      "lastActivity": "2026-12-12T19:19:48.001Z"
+    },
+    {
+      "id": "111485237886980@lid",
+      "msg": 3,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "enyka",
+      "firstSeen": "2026-12-12T16:07:14.103Z",
+      "lastActivity": "2026-12-12T17:17:15.309Z"
+    }
+  ],
+  "modobrincadeira": true
+}

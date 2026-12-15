@@ -1,0 +1,185 @@
+{
+  "mark": {},
+  "createdAt": "2026-11-25T18:47:22.453Z",
+  "groupName": "Grupo de amizd",
+  "modorpg": true,
+  "minMessage": null,
+  "moderators": [],
+  "allowedModCommands": [],
+  "mutedUsers": {},
+  "mutedUsers2": {},
+  "levelingEnabled": false,
+  "adminWhitelist": {},
+  "roles": {},
+  "roleMessages": {},
+  "contador": [
+    {
+      "id": "278735408336924@lid",
+      "msg": 90,
+      "cmd": 24,
+      "figu": 7,
+      "pushname": "Vg",
+      "firstSeen": "2026-11-25T18:47:22.461Z",
+      "lastActivity": "2026-12-13T00:01:19.405Z"
+    },
+    {
+      "id": "271622623764569@lid",
+      "msg": 31,
+      "cmd": 13,
+      "figu": 0,
+      "pushname": "Augusto",
+      "firstSeen": "2026-11-25T18:47:23.391Z",
+      "lastActivity": "2026-12-12T23:47:27.500Z"
+    },
+    {
+      "id": "90701421404333@lid",
+      "msg": 77,
+      "cmd": 0,
+      "figu": 11,
+      "pushname": "criss",
+      "firstSeen": "2026-11-25T18:47:31.919Z",
+      "lastActivity": "2026-12-12T23:39:06.164Z"
+    },
+    {
+      "id": "277369726173255@lid",
+      "msg": 115,
+      "cmd": 72,
+      "figu": 5,
+      "pushname": "dwzk off’",
+      "firstSeen": "2026-11-25T18:47:33.071Z",
+      "lastActivity": "2026-12-12T23:25:47.452Z"
+    },
+    {
+      "id": "64425297993786@lid",
+      "msg": 76,
+      "cmd": 0,
+      "figu": 6,
+      "pushname": "Clara",
+      "firstSeen": "2026-11-25T18:52:47.430Z",
+      "lastActivity": "2026-12-12T22:43:15.933Z"
+    },
+    {
+      "id": "56478887100587@lid",
+      "msg": 137,
+      "cmd": 17,
+      "figu": 27,
+      "pushname": "Kayy",
+      "firstSeen": "2026-11-25T19:03:00.151Z",
+      "lastActivity": "2026-12-12T23:33:19.216Z"
+    },
+    {
+      "id": "13242088865815@lid",
+      "msg": 1,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "Matheus Henrique",
+      "firstSeen": "2026-11-30T19:30:14.048Z",
+      "lastActivity": "2026-11-30T19:30:14.048Z"
+    },
+    {
+      "id": "203929577119837@lid",
+      "msg": 4,
+      "cmd": 0,
+      "figu": 1,
+      "pushname": "Renato",
+      "firstSeen": "2026-11-30T19:32:57.610Z",
+      "lastActivity": "2026-12-12T20:49:00.924Z"
+    },
+    {
+      "id": "143053297823822@lid",
+      "msg": 90,
+      "cmd": 42,
+      "figu": 5,
+      "pushname": "𝓚𝓲𝓶 ✦",
+      "firstSeen": "2026-12-12T16:07:19.140Z",
+      "lastActivity": "2026-12-12T23:34:43.070Z"
+    },
+    {
+      "id": "134321327370424@lid",
+      "msg": 2,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "soso",
+      "firstSeen": "2026-12-12T19:23:23.834Z",
+      "lastActivity": "2026-12-12T19:23:27.014Z"
+    },
+    {
+      "id": "157410635325448@lid",
+      "msg": 8,
+      "cmd": 0,
+      "figu": 1,
+      "pushname": "Vitória",
+      "firstSeen": "2026-12-12T19:35:45.982Z",
+      "lastActivity": "2026-12-12T22:17:52.496Z"
+    },
+    {
+      "id": "258111109636298@lid",
+      "msg": 4,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "Samuel",
+      "firstSeen": "2026-12-12T19:38:24.014Z",
+      "lastActivity": "2026-12-12T22:43:04.334Z"
+    },
+    {
+      "id": "225542255185932@lid",
+      "msg": 3,
+      "cmd": 0,
+      "figu": 1,
+      "pushname": "⸙|gυѕтανσ 'ᰔ",
+      "firstSeen": "2026-12-12T19:39:08.290Z",
+      "lastActivity": "2026-12-12T19:39:30.427Z"
+    },
+    {
+      "id": "147021595992189@lid",
+      "msg": 1,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "Md",
+      "firstSeen": "2026-12-12T19:39:11.663Z",
+      "lastActivity": "2026-12-12T19:39:11.663Z"
+    },
+    {
+      "id": "113623846383784@lid",
+      "msg": 7,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "peh",
+      "firstSeen": "2026-12-12T19:39:47.642Z",
+      "lastActivity": "2026-12-12T22:45:53.507Z"
+    },
+    {
+      "id": "109071365619837@lid",
+      "msg": 3,
+      "cmd": 0,
+      "figu": 2,
+      "pushname": "✰⋆༺𓆩𝓡𝓪𝓯𝓪𝓮𝓵𝓵𝓮 𝓥𝓲𝓬𝓽𝓸𝓻𝓲𝓪𓆪༻⋆✰",
+      "firstSeen": "2026-12-12T19:40:21.943Z",
+      "lastActivity": "2026-12-12T19:43:28.918Z"
+    },
+    {
+      "id": "246256798544030@lid",
+      "msg": 1,
+      "cmd": 0,
+      "figu": 0,
+      "pushname": "sophi❤️",
+      "firstSeen": "2026-12-12T19:45:58.496Z",
+      "lastActivity": "2026-12-12T19:45:58.496Z"
+    },
+    {
+      "id": "22012395257883@lid",
+      "msg": 55,
+      "cmd": 5,
+      "figu": 0,
+      "pushname": "Vinícius #D3V1LS/R.H.S",
+      "firstSeen": "2026-12-12T20:47:41.103Z",
+      "lastActivity": "2026-12-12T23:43:46.679Z"
+    }
+  ],
+  "antilinkhard": true,
+  "antilinkcanal": true,
+  "antiloc": true,
+  "bemvindo": true,
+  "textbv": "╭┈⊰ 🌸 『 *BEM-VINDO(A)* 』\n┊ Olá, @user! Seja muito bem-vindo(a) ao grupo!\n╰─┈┈┈┈┈◜❁◞┈┈┈┈┈─╯\n\nPara enturmar com a galera, mande sua apresentação:\n📸 *Foto:* \n🎂 *Idade:* \n📍 *Estado:* \n\nDivirta-se e respeite as regras! ✨",
+  "modobrincadeira": true
+}
