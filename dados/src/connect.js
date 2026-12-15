@@ -32,13 +32,13 @@ const chessHttpServer = createServer(async (req, res) => {
   };
   try {
     if (req.method === 'GET' && url.pathname === '/health') return json(200, { ok:true, service:'nazuna-chess' });
-    const page = url.pathname.match(/^\\/chess\\/([a-f0-9]{48})\\/?$/);
+    const page = url.pathname.match(/^\/chess\/([a-f0-9]{48})\/?$/);
     if (req.method === 'GET' && page) {
       const html = await fs.readFile(chessPagePath, 'utf8');
       res.writeHead(200, { 'content-type':'text/html; charset=utf-8', 'cache-control':'no-store', 'x-content-type-options':'nosniff' });
       return res.end(html);
     }
-    const api = url.pathname.match(/^\\/api\\/chess\\/([a-f0-9]{48})(\\/move)?$/);
+    const api = url.pathname.match(/^\/api\/chess\/([a-f0-9]{48})(\/move)?$/);
     if (api && req.method === 'GET' && !api[2]) {
       const state = chessWeb.webState(api[1]);
       return state ? json(200, state) : json(404, { error:'Partida não encontrada ou encerrada.' });
