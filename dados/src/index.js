@@ -4793,6 +4793,13 @@ Código: *${roleCode}*`,
           const result = chess.processInvitationResponse(from, sender, budy2.toLowerCase().trim());
           if (result.success) {
             await nazu.sendMessage(from, { text: result.message, mentions: result.mentions || [] });
+            for (const [playerId, link] of Object.entries(result.privateLinks || {})) {
+              try {
+                await nazu.sendMessage(playerId, { text: '♟️ *Sua partida de xadrez está pronta!*\nAbra seu link pessoal para jogar com as peças da sua cor:\n' + link });
+              } catch (error) {
+                console.error('[CHESS] Falha ao enviar link privado:', error.message);
+              }
+            }
           }
         }
         if (chess && chess.hasActiveGame(from) && budy2) {
