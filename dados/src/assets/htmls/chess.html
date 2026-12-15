@@ -28,7 +28,7 @@ main{width:min(100%,520px);display:flex;flex-direction:column;gap:14px}.top{text
 </main>
 <script>
 const token=location.pathname.split('/').filter(Boolean).pop();
-const glyph={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♟'};
+const glyph={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞'};
 let state=null,selected=null,flipped=false,lastKey='',busy=false;
 const boardEl=document.getElementById('board'),statusEl=document.getElementById('status');
 const sq=(r,c)=>String.fromCharCode(97+c)+(8-r);
