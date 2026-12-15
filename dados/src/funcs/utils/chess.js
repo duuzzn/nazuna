@@ -156,8 +156,11 @@ function processInvitationResponse(group, player, answer) {
   webTokens.set(whiteToken, { group, player:inv.white });
   webTokens.set(blackToken, { group, player:inv.black });
   const base = (process.env.NAZUNA_PUBLIC_URL || (process.env.RAILWAY_PUBLIC_DOMAIN ? 'https://' + process.env.RAILWAY_PUBLIC_DOMAIN : '')).replace(/\/$/, '');
-  const links = base ? '\n\n♔ Link das Brancas: ' + base + '/chess/' + whiteToken + '\n♚ Link das Pretas: ' + base + '/chess/' + blackToken : '';
-  return { success:true, message:'♟️ *XADREZ — PARTIDA INICIADA!*\n\n♔ Brancas: ' + userTag(inv.white) + '\n♚ Pretas: ' + userTag(inv.black) + links + '\n\nOs dois abrem seus links no navegador para jogar no mesmo tabuleiro.', mentions:[inv.white,inv.black] };
+  const privateLinks = base ? {
+    [inv.white]: base + '/chess/' + whiteToken,
+    [inv.black]: base + '/chess/' + blackToken
+  } : {};
+  return { success:true, message:'♟️ *XADREZ — PARTIDA INICIADA!*\n\n♔ Brancas: ' + userTag(inv.white) + '\n♚ Pretas: ' + userTag(inv.black) + '\n\nEnviei o link individual de cada jogador no privado. Abram no navegador para jogar no mesmo tabuleiro.', privateLinks, mentions:[inv.white,inv.black] };
 }
 function makeMove(group, player, input) {
   const game = games.get(group);
