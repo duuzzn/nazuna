@@ -133,6 +133,7 @@ function status(history) {
 }
 const userTag = id => '@' + String(id || '').split('@')[0];
 const games = new Map(), invitations = new Map();
+const webTokens = new Map();
 
 function invitePlayer(group, white, black) {
   if (!group || !white || !black || white === black) return { success:false, message:'❌ Marque outra pessoa para jogar.' };
@@ -148,8 +149,14 @@ function processInvitationResponse(group, player, answer) {
   invitations.delete(group);
   if (['não','nao','n','no'].includes(a)) return { success:true, message:'♟️ Convite recusado. Partida cancelada.', mentions:[inv.white,inv.black] };
   const start = parseFen(START_FEN);
-  games.set(group, { players:{1:inv.white,'-1':inv.black}, history:[start], started:Date.now(), lastMove:Date.now() });
-  return { success:true, message:'♟️ *XADREZ — PARTIDA INICIADA!*\n\n♔ Brancas: ' + userTag(inv.white) + '\n♚ Pretas: ' + userTag(inv.black) + '\n\n' + boardText(start) + '\n\nBrancas começam. Envie uma jogada como *e2e4* (promoção: e7e8q).', mentions:[inv.white,inv.black] };
+  const whiteToken = crypto.randomBytes(24).toString('hex');
+  const blackToken = crypto.randomBytes(24).toString('hex');
+  games.set(group, { players:{1:inv.white,'-1':inv.black}, tokens:{1:whiteToken,'-1':blackToken}, history:[start], started:Date.now(), lastMove:Date.now() });
+  webTokens.set(whiteToken, { group, player:inv.white });
+  webTokens.set(blackToken, { group, player:inv.black });
+  const base = (process.env.NAZUNA_PUBLIC_URL || (process.env.RAILWAY_PUBLIC_DOMAIN ? 'https://' + process.env.RAILWAY_PUBLIC_DOMAIN : '')).replace(/\/$/, '');
+  const links = base ? '\n\n♔ Link das Brancas: ' + base + '/chess/' + whiteToken + '\n♚ Link das Pretas: ' + base + '/chess/' + blackToken : '';
+  return { success:true, message:'♟️ *XADREZ — PARTIDA INICIADA!*\n\n♔ Brancas: ' + userTag(inv.white) + '\n♚ Pretas: ' + userTag(inv.black) + links + '\n\nOs dois abrem seus links no navegador para jogar no mesmo tabuleiro.', mentions:[inv.white,inv.black] };
 }
 function makeMove(group, player, input) {
   const game = games.get(group);
@@ -175,6 +182,35 @@ function makeMove(group, player, input) {
   const nextPlayer = game.players[next.turn];
   return { success:true, finished:false, message:'♟️ *XADREZ*\nJogada: ' + notation + '\n\n' + boardText(next) + '\n\n' + st.text + ': ' + userTag(nextPlayer) + '\nEnvie sua jogada (ex.: *e7e5*).', mentions:[nextPlayer] };
 }
+function webState(token) {
+  const access = webTokens.get(token);
+  if (!access) return null;
+  const game = games.get(access.group);
+  if (!game) return null;
+  const s = game.history[game.history.length - 1];
+  const board = [];
+  for (let r = 0; r < 8; r++) {
+    const row = [];
+    for (let col = 0; col < 8; col++) {
+      const piece = s.board[r * 16 + col];
+      row.push(piece === '.' ? null : { piece, color: piece === piece.toUpperCase() ? 'w' : 'b' });
+    }
+    board.push(row);
+  }
+  const playerColor = game.players[1] === access.player ? 'w' : 'b';
+  const st = status(game.history);
+  return {
+    board, playerColor, turn: s.turn === 1 ? 'w' : 'b',
+    legalMoves: legal(s).filter(m => (playerColor === 'w' ? 1 : -1) === color(s.board[m[0]])).map(m => ({ from:square(m[0]), to:square(m[1]), promotion:m[2] || null })),
+    status: st.text, finished: st.done, lastMove: game.lastMove
+  };
+}
+function webMove(token, from, to, promotion = 'q') {
+  const access = webTokens.get(token);
+  if (!access) return { success:false, message:'Link inválido ou expirado.' };
+  const result = makeMove(access.group, access.player, String(from || '') + String(to || '') + (promotion || ''));
+  return { ...result, state: webState(token) };
+}
 function endGame(group, player) {
   const game = games.get(group);
   if (!game) return { success:false, message:'❌ Não há partida de xadrez em andamento.' };
@@ -190,5 +226,5 @@ setInterval(() => {
   for (const [g,game] of games) if (now-game.started > GAME_MS || now-game.lastMove > MOVE_MS) games.delete(g);
 }, 5*60*1000).unref?.();
 
-export { invitePlayer, processInvitationResponse, makeMove, endGame, hasActiveGame, hasPendingInvitation };
-export default { invitePlayer, processInvitationResponse, makeMove, endGame, hasActiveGame, hasPendingInvitation };
+export { invitePlayer, processInvitationResponse, makeMove, endGame, hasActiveGame, hasPendingInvitation, webState, webMove };
+export default { invitePlayer, processInvitationResponse, makeMove, endGame, hasActiveGame, hasPendingInvitation, webState, webMove };
