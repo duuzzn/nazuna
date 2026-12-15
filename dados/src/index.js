@@ -20580,6 +20580,7 @@ Se não definir cores, a API usa padrão automaticamente.`
         case 'dinorunner':
         case 'breakout':
         case 'neonsnake':
+        case 'pou':
       case 'jogohtml':
         try {
 const htmlPath = pathz.join(__dirname, 'assets', 'htmls', `${command}.html`);
@@ -20641,6 +20642,7 @@ ${prefix}dinorunner
 
 ${prefix}breakout
 ${prefix}neonsnake
+${prefix}pou
 `)
         break
         
