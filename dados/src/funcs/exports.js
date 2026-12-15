@@ -146,6 +146,7 @@ async function loadModules() {
             emojiMixMod,
             uploadMod,
             tictactoeMod,
+            chessMod,
             stickerMod,
             commandStatsMod,
             relationshipsMod,
@@ -173,6 +174,7 @@ async function loadModules() {
             import('./utils/emojimix.js'),
             import('./utils/upload.js'),
             import('./utils/tictactoe.js'),
+            import('./utils/chess.js'),
             import('./utils/sticker.js'),
             import('./utils/commandStats.js'),
             import('./utils/relationships.js'),
@@ -202,6 +204,7 @@ async function loadModules() {
         modules.emojiMix = emojiMixMod.default ?? emojiMixMod;
         modules.upload = uploadMod.default ?? uploadMod;
         modules.tictactoe = tictactoeMod.default ?? tictactoeMod;
+        modules.chess = chessMod.default ?? chessMod;
         modules.stickerModule = stickerMod.default ?? stickerMod;
         modules.commandStats = commandStatsMod.default ?? commandStatsMod;
         modules.relationshipManager = relationshipsMod.default ?? relationshipsMod;
