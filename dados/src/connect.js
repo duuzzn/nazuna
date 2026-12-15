@@ -1335,17 +1335,19 @@ async function createBotSocket(authDir) {
         });
 
         if (codeMode && !NazunaSock.authState.creds.registered) {
-            console.log('📱 Insira o número de telefone (com código de país, ex: +5511912345678 ou +554112345678): ');
-            let phoneNumber = await ask('--> ');
+            let phoneNumber = process.env.NAZUNA_PHONE_NUMBER || '';
+            if (!phoneNumber && process.stdin.isTTY) {
+                console.log('📱 Insira o número de telefone com código do país (ex: 5511999999999): ');
+                phoneNumber = await ask('--> ');
+            }
             phoneNumber = phoneNumber.replace(/\D/g, '');
             if (!/^\d{10,15}$/.test(phoneNumber)) {
-                console.log('⚠️ Número inválido! Use um número válido com código de país (ex: 551199999999).');
-                process.exit(1);
+                throw new Error('Número ausente ou inválido. Configure NAZUNA_PHONE_NUMBER nas variáveis do serviço, incluindo código do país (somente dígitos).');
             }
             const rawCode = await NazunaSock.requestPairingCode(phoneNumber);
             const formattedCode = rawCode?.match(/.{1,4}/g)?.join('-') || rawCode;
             console.log(`🔑 Código de pareamento: ${formattedCode}`);
-            console.log('📲 Envie este código no WhatsApp para autenticar o bot.');
+            console.log('📲 No WhatsApp, abra Aparelhos conectados > Conectar aparelho > Conectar com número de telefone e informe o código.');
         }
 
         NazunaSock.ev.on('creds.update', saveCreds);
