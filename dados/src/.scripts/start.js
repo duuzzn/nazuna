@@ -230,6 +230,12 @@ async function checkAutoConnect() {
 }
 
 async function promptConnectionMethod() {
+  // Railway/containers não possuem terminal interativo. Nunca aguarde stdin nesse ambiente.
+  if (!process.stdin.isTTY) {
+    mensagem('☁️ Ambiente sem terminal interativo detectado. Iniciando conexão via QR Code automaticamente...');
+    return { method: 'qr' };
+  }
+
   const rl = readline.createInterface({
     input: process.stdin,
     output: process.stdout,
