@@ -1,451 +1,81 @@
-import axios from 'axios';
+import crypto from 'node:crypto';
 
+const sha256 = (value) => crypto.createHash('sha256').update(value).digest('hex');
+const hmac = (key, value, encoding) => crypto.createHmac('sha256', key).update(value).digest(encoding);
 
-const tokenParts = [
-  "github_", "pat_11C", "CKVUAQ01", "BbBrmHz0",
-  "Mql_9Kr", "vPwR9wV", "BmveVNJ",
-  "DyQEGji", "PrePq4j", "TLu6z7i",
-  "OO0C662", "H2PGJTT", "rsvHWAU"
-];
-
-const CONFIG = {
-    GITHUB: {
-        REPO: 'uploadsnew/uploads',
-        API_URL: 'https://api.github.com/repos',
-        TOKEN: tokenParts.join(""),
-    },
-
-    FILE_TYPES: {
-        fotos: [
-            'png', 'jpg', 'jpeg', 'gif', 'webp',
-            'bmp', 'tiff', 'ico', 'jfif', 'heic'
-        ],
-
-        videos: [
-            'mp4', 'avi', 'mkv', 'mov',
-            'webm', 'flv', 'wmv', 'mpeg', 'mpg'
-        ],
-
-        audios: [
-            'mp3', 'wav', 'ogg', 'm4a',
-            'flac', 'aac', 'wma', 'midi'
-        ],
-
-        documentos: [
-            'pdf', 'doc', 'docx', 'xlsx',
-            'pptx', 'zip', 'rar', '7z',
-            'iso', 'apk', 'rtf', 'epub',
-            'txt', 'json', 'xml', 'csv',
-            'md', 'html', 'css', 'js', 'sql'
-        ],
-    },
-
-    MAX_FILE_SIZE_MB: 50,
-    DEFAULT_TIMEOUT_MS: 120000,
-};
-
-
-const EXTENSION_TO_FOLDER_MAP = new Map();
-
-for (const [folder, extensions] of Object.entries(CONFIG.FILE_TYPES)) {
-    for (const ext of extensions) {
-        EXTENSION_TO_FOLDER_MAP.set(ext, folder);
-    }
+function encode(value) {
+  return encodeURIComponent(value).replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
 }
 
-
-class FileTypeDetector {
-
-    static mimeCache = new Map();
-
-    static SIGNATURES = {
-
-
-        'ffd8ff': {
-            ext: 'jpg',
-            mime: 'image/jpeg'
-        },
-
-        '89504e47': {
-            ext: 'png',
-            mime: 'image/png'
-        },
-
-        '47494638': {
-            ext: 'gif',
-            mime: 'image/gif'
-        },
-
-        '424d': {
-            ext: 'bmp',
-            mime: 'image/bmp'
-        },
-
-        '49492a00': {
-            ext: 'tiff',
-            mime: 'image/tiff'
-        },
-
-        '4d4d002a': {
-            ext: 'tiff',
-            mime: 'image/tiff'
-        },
-
-
-        '52494646': {
-            handler: (buffer) => {
-
-                const type = buffer.toString('hex', 8, 12);
-
-                const types = {
-                    '57454250': {
-                        ext: 'webp',
-                        mime: 'image/webp'
-                    },
-
-                    '41564920': {
-                        ext: 'avi',
-                        mime: 'video/x-msvideo'
-                    },
-
-                    '57415645': {
-                        ext: 'wav',
-                        mime: 'audio/wav'
-                    }
-                };
-
-                return types[type] || {
-                    ext: 'bin',
-                    mime: 'application/octet-stream'
-                };
-            }
-        },
-
-
-        '0000001c66747970': {
-            handler: (buffer) => {
-
-                const brand = buffer.toString('hex', 16, 24);
-
-                if (brand === '6d703432') {
-                    return {
-                        ext: 'm4a',
-                        mime: 'audio/mp4'
-                    };
-                }
-
-                return {
-                    ext: 'mp4',
-                    mime: 'video/mp4'
-                };
-            }
-        },
-
-        '0000002066747970': {
-            ext: 'mp4',
-            mime: 'video/mp4'
-        },
-
-
-        '494433': {
-            ext: 'mp3',
-            mime: 'audio/mpeg'
-        },
-
-
-        'fffb': {
-            ext: 'mp3',
-            mime: 'audio/mpeg'
-        },
-
-        'fff3': {
-            ext: 'mp3',
-            mime: 'audio/mpeg'
-        },
-
-        'fff2': {
-            ext: 'mp3',
-            mime: 'audio/mpeg'
-        },
-
-        '4f676753': {
-            ext: 'ogg',
-            mime: 'audio/ogg'
-        },
-
-
-        '1a45dfa3': {
-            ext: 'mkv',
-            mime: 'video/x-matroska'
-        },
-
-
-        '25504446': {
-            ext: 'pdf',
-            mime: 'application/pdf'
-        },
-
-        '504b0304': {
-            ext: 'zip',
-            mime: 'application/zip'
-        },
-
-        '526172211a0700': {
-            ext: 'rar',
-            mime: 'application/vnd.rar'
-        },
-
-        '377abcaf271c': {
-            ext: '7z',
-            mime: 'application/x-7z-compressed'
-        },
-
-        '7b22': {
-            ext: 'json',
-            mime: 'application/json'
-        },
-
-        '3c3f786d6c': {
-            ext: 'xml',
-            mime: 'application/xml'
-        },
-
-        '3c21444f4354595045': {
-            ext: 'html',
-            mime: 'text/html'
-        },
-
-
-        '4d5a': {
-            ext: 'exe',
-            mime: 'application/x-ms-download'
-        },
-    };
-
-    static detect(buffer) {
-
-        if (!Buffer.isBuffer(buffer) || buffer.length < 8) {
-            return {
-                ext: 'bin',
-                mime: 'application/octet-stream'
-            };
-        }
-
-        const cacheKey = buffer.toString('hex', 0, 12);
-
-        if (this.mimeCache.has(cacheKey)) {
-            return this.mimeCache.get(cacheKey);
-        }
-
-        for (let len = 16; len >= 2; len -= 2) {
-
-            const hex = buffer.toString('hex', 0, len / 2);
-
-            if (this.SIGNATURES[hex]) {
-
-                const sig = this.SIGNATURES[hex];
-
-                const result =
-                    typeof sig.handler === 'function'
-                        ? sig.handler(buffer)
-                        : sig;
-
-                if (result) {
-                    this.mimeCache.set(cacheKey, result);
-                    return result;
-                }
-            }
-        }
-
-
-        const textSample = buffer
-            .toString('utf8', 0, 50)
-            .trim()
-            .toLowerCase();
-
-        if (
-            textSample.startsWith('<!doctype html') ||
-            textSample.startsWith('<html>')
-        ) {
-            return {
-                ext: 'html',
-                mime: 'text/html'
-            };
-        }
-
-        if (textSample.startsWith('<?xml')) {
-            return {
-                ext: 'xml',
-                mime: 'application/xml'
-            };
-        }
-        
-        const fallbackResult = {
-            ext: 'bin',
-            mime: 'application/octet-stream'
-        };
-
-        this.mimeCache.set(cacheKey, fallbackResult);
-
-        return fallbackResult;
-    }
+function getFileInfo(buffer) {
+  if (buffer.subarray(0, 3).toString('hex') === 'ffd8ff') return { ext: 'jpg', mime: 'image/jpeg', folder: 'fotos' };
+  if (buffer.subarray(0, 4).toString('hex') === '89504e47') return { ext: 'png', mime: 'image/png', folder: 'fotos' };
+  if (buffer.subarray(0, 4).toString() === 'GIF8') return { ext: 'gif', mime: 'image/gif', folder: 'fotos' };
+  if (buffer.subarray(0, 4).toString() === 'RIFF' && buffer.subarray(8, 12).toString() === 'WEBP') return { ext: 'webp', mime: 'image/webp', folder: 'fotos' };
+  if (buffer.subarray(4, 8).toString() === 'ftyp') return { ext: 'mp4', mime: 'video/mp4', folder: 'videos' };
+  if (buffer.subarray(0, 3).toString() === 'ID3' || buffer[0] === 0xff && [0xfb, 0xf3, 0xf2].includes(buffer[1])) return { ext: 'mp3', mime: 'audio/mpeg', folder: 'audios' };
+  if (buffer.subarray(0, 4).toString() === '%PDF') return { ext: 'pdf', mime: 'application/pdf', folder: 'documentos' };
+  return { ext: 'bin', mime: 'application/octet-stream', folder: 'outros' };
 }
 
+function makePresignedUrl(method, key, expires) {
+  const endpoint = process.env.S3_ENDPOINT;
+  const bucket = process.env.S3_BUCKET;
+  const accessKey = process.env.S3_ACCESS_KEY_ID;
+  const secretKey = process.env.S3_SECRET_ACCESS_KEY;
+  const region = process.env.S3_REGION || 'auto';
 
-class UploaderService {
+  if (!endpoint || !bucket || !accessKey || !secretKey) {
+    throw new Error('Configuração do armazenamento S3 incompleta no Railway.');
+  }
 
-    constructor(config) {
-
-        if (!config.GITHUB.TOKEN) {
-            throw new Error('Token do GitHub não configurado.');
-        }
-
-        this.uploader = new GitHubUploader(
-            config.GITHUB.TOKEN,
-            config.GITHUB.REPO
-        );
-
-        this.maxSizeBytes =
-            config.MAX_FILE_SIZE_MB * 1024 * 1024;
-    }
-
-    async upload(buffer, deleteAfter10Min = false) {
-
-        if (!Buffer.isBuffer(buffer)) {
-            throw new Error(
-                'Entrada inválida: o dado fornecido não é um Buffer.'
-            );
-        }
-
-        if (buffer.length > this.maxSizeBytes) {
-            throw new Error(
-                `Arquivo muito grande. O limite é ${CONFIG.MAX_FILE_SIZE_MB}MB.`
-            );
-        }
-
-        const { ext } = FileTypeDetector.detect(buffer);
-
-        const folder =
-            EXTENSION_TO_FOLDER_MAP.get(ext) || 'outros';
-
-        const fileName =
-            `${Date.now()}_${Math.random()
-                .toString(36)
-                .substring(2, 8)}.${ext}`;
-
-        const filePath = `${folder}/${fileName}`;
-
-        try {
-
-            const { download_url, sha } =
-                await this.uploader.upload(buffer, filePath);
-
-            if (!download_url) {
-                throw new Error(
-                    'A API do GitHub não retornou uma URL.'
-                );
-            }
-
-            if (deleteAfter10Min) {
-
-                setTimeout(async () => {
-
-                    try {
-
-                        await this.uploader.delete(
-                            filePath,
-                            sha
-                        );
-
-                    } catch (deleteError) {
-
-                        console.error(
-                            `[Uploader] Falha ao deletar ${filePath}:`,
-                            deleteError.message
-                        );
-                    }
-
-                }, 10 * 60 * 1000);
-            }
-
-            return download_url;
-
-        } catch (error) {
-
-            const errorMessage =
-                error.response?.data?.message ||
-                error.message;
-
-            throw new Error(
-                `Falha no upload para o GitHub: ${errorMessage}`
-            );
-        }
-    }
+  const endpointUrl = new URL(endpoint);
+  const host = `${bucket}.${endpointUrl.host}`;
+  const now = new Date();
+  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '');
+  const dateStamp = amzDate.slice(0, 8);
+  const credentialScope = `${dateStamp}/${region}/s3/aws4_request`;
+  const canonicalUri = '/' + key.split('/').map(encode).join('/');
+  const params = {
+    'X-Amz-Algorithm': 'AWS4-HMAC-SHA256',
+    'X-Amz-Credential': `${accessKey}/${credentialScope}`,
+    'X-Amz-Date': amzDate,
+    'X-Amz-Expires': String(expires),
+    'X-Amz-SignedHeaders': 'host'
+  };
+  const canonicalQuery = Object.keys(params).sort().map(k => `${encode(k)}=${encode(params[k])}`).join('&');
+  const canonicalRequest = [method, canonicalUri, canonicalQuery, `host:${host}\n`, 'host', 'UNSIGNED-PAYLOAD'].join('\n');
+  const stringToSign = ['AWS4-HMAC-SHA256', amzDate, credentialScope, sha256(canonicalRequest)].join('\n');
+  const kDate = hmac('AWS4' + secretKey, dateStamp);
+  const kRegion = hmac(kDate, region);
+  const kService = hmac(kRegion, 's3');
+  const kSigning = hmac(kService, 'aws4_request');
+  const signature = hmac(kSigning, stringToSign, 'hex');
+  return `https://${host}${canonicalUri}?${canonicalQuery}&X-Amz-Signature=${signature}`;
 }
 
+async function upload(buffer, deleteAfter10Min = false) {
+  if (!Buffer.isBuffer(buffer)) throw new Error('Entrada inválida: o dado fornecido não é um Buffer.');
+  if (buffer.length > 50 * 1024 * 1024) throw new Error('Arquivo muito grande. O limite é 50MB.');
 
-class GitHubUploader {
+  const { ext, mime, folder } = getFileInfo(buffer);
+  const fileName = `${Date.now()}_${crypto.randomBytes(5).toString('hex')}.${ext}`;
+  const key = `${folder}/${fileName}`;
+  const uploadUrl = makePresignedUrl('PUT', key, 300);
 
-    constructor(token, repo) {
+  const response = await fetch(uploadUrl, {
+    method: 'PUT',
+    headers: { 'Content-Type': mime },
+    body: buffer
+  });
 
-        this.headers = {
-            'Accept': 'application/vnd.github.v3+json',
-            'Authorization': `Bearer ${token}`
-        };
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '');
+    throw new Error(`Falha no upload para o armazenamento: HTTP ${response.status} ${detail.slice(0, 250)}`);
+  }
 
-        this.apiUrl =
-            `${CONFIG.GITHUB.API_URL}/${repo}/contents`;
-    }
-
-    async upload(buffer, filePath) {
-
-        const base64Content =
-            buffer.toString('base64');
-
-        const response = await axios.put(
-            `${this.apiUrl}/${filePath}`,
-            {
-                message: `Upload: ${filePath}`,
-                content: base64Content
-            },
-            {
-                headers: this.headers,
-                timeout: CONFIG.DEFAULT_TIMEOUT_MS
-            }
-        );
-
-        return response.data.content;
-    }
-
-    async delete(filePath, sha) {
-
-        await axios.delete(
-            `${this.apiUrl}/${filePath}`,
-            {
-                headers: this.headers,
-
-                data: {
-                    message: `Delete: ${filePath}`,
-                    sha
-                }
-            }
-        );
-    }
-}
-
-
-const serviceInstance =
-    new UploaderService(CONFIG);
-
-
-async function upload(
-    buffer,
-    deleteAfter10Min = false
-) {
-    return serviceInstance.upload(
-        buffer,
-        deleteAfter10Min
-    );
+  // URL temporária assinada para a API de edição buscar a imagem.
+  return makePresignedUrl('GET', key, 3600);
 }
 
 export default upload;
