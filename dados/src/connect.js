@@ -1344,6 +1344,31 @@ async function createBotSocket(authDir) {
             if (!/^\d{10,15}$/.test(phoneNumber)) {
                 throw new Error('Número ausente ou inválido. Configure NAZUNA_PHONE_NUMBER nas variáveis do serviço, incluindo código do país (somente dígitos).');
             }
+            // Aguarda o socket iniciar a conexão antes de solicitar o código.
+            await new Promise((resolve, reject) => {
+                const timeout = setTimeout(() => {
+                    NazunaSock.ev.off('connection.update', onConnectionUpdate);
+                    reject(new Error('Tempo esgotado aguardando o socket conectar para gerar o código.'));
+                }, 30000);
+
+                const onConnectionUpdate = ({ connection, qr }) => {
+                    if (connection === 'connecting' || qr) {
+                        clearTimeout(timeout);
+                        NazunaSock.ev.off('connection.update', onConnectionUpdate);
+                        resolve();
+                    } else if (connection === 'close') {
+                        clearTimeout(timeout);
+                        NazunaSock.ev.off('connection.update', onConnectionUpdate);
+                        reject(new Error('WhatsApp fechou a conexão antes de gerar o código de pareamento.'));
+                    }
+                };
+
+                NazunaSock.ev.on('connection.update', onConnectionUpdate);
+            });
+
+            // Dá tempo para o handshake WebSocket estabilizar.
+            await new Promise(resolve => setTimeout(resolve, 5000));
+
             const rawCode = await NazunaSock.requestPairingCode(phoneNumber);
             const formattedCode = rawCode?.match(/.{1,4}/g)?.join('-') || rawCode;
             console.log(`🔑 Código de pareamento: ${formattedCode}`);
