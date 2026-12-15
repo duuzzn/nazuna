@@ -105,6 +105,35 @@ import { promisify } from 'util';
 const execAsync = promisify(exec);
 import { parseHTML } from 'linkedom';
 import axios from 'axios';
+
+// Baixa mídias antes de enviar: aceita URL direta e páginas do Imgpile.
+async function baixarMidiaInteracao(media) {
+  const entrada = typeof media === 'string' ? media : media?.url;
+  if (!entrada || typeof entrada !== 'string') throw new Error('Mídia sem URL válida.');
+  const baixar = async (url) => {
+    const resposta = await axios.get(url, {
+      responseType: 'arraybuffer', timeout: 30000,
+      maxContentLength: 20 * 1024 * 1024, maxBodyLength: 20 * 1024 * 1024,
+      maxRedirects: 5, headers: { 'User-Agent': 'Mozilla/5.0' }
+    });
+    return { dados: Buffer.from(resposta.data), tipo: String(resposta.headers['content-type'] || '').toLowerCase() };
+  };
+  let arquivo = await baixar(entrada);
+  if (arquivo.tipo.includes('text/html')) {
+    const html = arquivo.dados.toString('utf8');
+    const candidatos = [
+      html.match(/<meta[^>]+property=["']og:video(?::url)?["'][^>]+content=["']([^"']+)/i)?.[1],
+      html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:video(?::url)?["']/i)?.[1],
+      html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)/i)?.[1],
+      html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i)?.[1]
+    ].filter(Boolean);
+    if (!candidatos.length) throw new Error('A página não forneceu link direto de mídia.');
+    arquivo = await baixar(new URL(candidatos[0], entrada).href);
+  }
+  if (!arquivo.tipo.startsWith('video/') && !arquivo.tipo.startsWith('image/')) throw new Error('O endereço não retornou imagem ou vídeo.');
+  return { buffer: arquivo.dados, mimetype: arquivo.tipo, video: arquivo.tipo.startsWith('video/') };
+}
+
 import pathz from 'path';
 import webpmux from 'node-webpmux';
 
@@ -32404,8 +32433,11 @@ ${nivelSorte >= 70 ? '🎉 Hoje é seu dia de sorte!' : nivelSorte >= 40 ? '🤔
               mentions: [target]
             });
           } else if (media?.video) {
+            const arquivo = await baixarMidiaInteracao(media.video);
+            if (!arquivo.video) throw new Error('O link configurado não é um vídeo.');
             await nazu.sendMessage(from, {
-              video: media.video,
+              video: arquivo.buffer,
+              mimetype: arquivo.mimetype,
               caption: responseText,
               mentions: [target],
               gifPlayback: true
