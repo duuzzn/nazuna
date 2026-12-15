@@ -84,7 +84,31 @@ async function search(query) {
       || video?.video?.play_addr?.[0]
 
     let downloaded
-    if (directVideoUrl) {
+    const tiktokUrl = video?.url || video?.shareUrl || video?.share_url
+
+    // Prioriza o endpoint de download da VEX usando o link compartilhável.
+    // O videoUrl da pesquisa pode ser uma URL CDN que retorna HTTP 403 fora do navegador.
+    if (tiktokUrl) {
+      downloaded = await dl(tiktokUrl)
+      if (!downloaded.ok && directVideoUrl) {
+        console.warn('[TIKTOK] Endpoint de download falhou; usando URL direta da pesquisa:', downloaded.msg)
+        downloaded = {
+          ok: true,
+          title: video.desc || video.title || video.description,
+          type: 'video',
+          mime: 'video/mp4',
+          urls: [directVideoUrl],
+          author: video.author?.nickname || video.author?.name || video.author,
+          username: video.author?.username || video.username,
+          views: video.stats?.play || video.statistics?.playCount,
+          likes: video.stats?.digg || video.statistics?.likeCount,
+          comments: video.stats?.comment || video.statistics?.commentCount,
+          shares: video.stats?.share || video.statistics?.shareCount
+        }
+      } else if (!downloaded.ok) {
+        return downloaded
+      }
+    } else if (directVideoUrl) {
       downloaded = {
         ok: true,
         title: video.desc || video.title || video.description,
@@ -99,10 +123,7 @@ async function search(query) {
         shares: video.stats?.share || video.statistics?.shareCount
       }
     } else {
-      const tiktokUrl = video?.url || video?.shareUrl || video?.share_url
-      if (!tiktokUrl) return { ok: false, msg: 'Resultado encontrado, mas sem link de vídeo válido' }
-      downloaded = await dl(tiktokUrl)
-      if (!downloaded.ok) return downloaded
+      return { ok: false, msg: 'Resultado encontrado, mas sem link de vídeo válido' }
     }
 
     const result = {
