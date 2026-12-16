@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { loadEconomy, getEcoUser, saveEconomy, addSkillXP, updateChallenge, updatePeriodChallenge, updateQuestProgress, applyShopBonuses, getActivePickaxe, getSkillBonus, PICKAXE_TIER_MULT, giveMaterial } from '../../utils/database.js';
 import { GRUPOS_DIR } from '../../utils/paths.js';
+import { recalcEquipmentBonuses } from '../../utils/equipment.js';
 
 function isRpgGroupActive(groupId) {
   if (typeof groupId !== 'string' || !/^\d+-\d+@g\.us$/.test(groupId)) return false;
@@ -132,6 +133,7 @@ function publicState(token) {
       maxMana: Number(u.maxMana) || 50, stamina: Number(u.stamina) || 0,
       maxStamina: Number(u.maxStamina) || 100, power: Number(u.power) || 0,
       strength: Number(u.strength) || 0, defense: Number(u.defense) || 0,
+      attackBonus: Number(u.attackBonus) || 0, defenseBonus: Number(u.defenseBonus) || 0,
       agility: Number(u.agility) || 0, intelligence: Number(u.intelligence) || 0,
       luck: Number(u.luck) || 0, job: u.job || null
     },
@@ -274,6 +276,7 @@ function performAction(token, action, key, quantity = 1) {
     if(previous)me.inventory[previous]=(Number(me.inventory[previous])||0)+1;
     me.inventory[key]--;
     me.equipment[slot]=key;
+    recalcEquipmentBonuses(me,econ.shop);
     return ok('Equipado: '+(item.name||key)+'.'+(previous?' Item anterior devolvido ao inventário.':''));
   }
   if (action === 'unequip') {
@@ -286,6 +289,7 @@ function performAction(token, action, key, quantity = 1) {
     me.inventory=me.inventory||{};
     me.inventory[itemKey]=(Number(me.inventory[itemKey])||0)+1;
     me.equipment[slot]=null;
+    recalcEquipmentBonuses(me,econ.shop);
     return ok('Equipamento devolvido ao inventário: '+(econ.shop?.[itemKey]?.name||itemKey)+'.');
   }
   if (action === 'repair') {
