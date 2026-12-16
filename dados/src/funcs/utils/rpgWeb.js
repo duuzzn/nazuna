@@ -204,7 +204,7 @@ function publicState(token) {
     economy: { wallet: Number(u.wallet) || 0, bank: Number(u.bank) || 0 },
     inventory: entries(u.inventory), items: entries(u.items),
     equipment: Object.entries(u.equipment || {}).map(([slot,key]) => ({
-      slot, key: key || null, name: key ? (econ.shop?.[key]?.name || key) : null
+      slot, key: key || null, name: key ? (econ.shop?.[key]?.name || key) : null, enchantLevel: slot === 'weapon' ? (Number(u.enchantments?.[key]) || 0) : 0
     })),
     pickaxe: u.tools?.pickaxe ? {
       tier: String(u.tools.pickaxe.tier || ''), durability: Number(u.tools.pickaxe.dur) || 0,
