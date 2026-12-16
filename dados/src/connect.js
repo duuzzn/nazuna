@@ -13,6 +13,7 @@ import crypto from 'crypto';
 import { createServer } from 'node:http';
 import chessWeb from './funcs/utils/chess.js';
 import rpgWeb from './funcs/utils/rpgWeb.js';
+import { createRpgHttpHandler } from './funcs/utils/rpgHttp.js';
 import axios from 'axios';
 import util from 'util';
 import PerformanceOptimizer from './utils/performanceOptimizer.js';
@@ -26,7 +27,9 @@ const __dirname = dirname(__filename);
 
 const chessPagePath = join(__dirname, 'assets', 'htmls', 'chess.html');
 const rpgPagePath = join(__dirname, 'assets', 'htmls', 'rpg.html');
+const handleRpgHttp = createRpgHttpHandler({ rpgWeb, rpgPagePath });
 const chessHttpServer = createServer(async (req, res) => {
+  if (await handleRpgHttp(req, res)) return;
   const url = new URL(req.url || '/', 'http://localhost');
   const json = (code, data) => {
     res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' });
@@ -34,38 +37,6 @@ const chessHttpServer = createServer(async (req, res) => {
   };
   try {
     if (req.method === 'GET' && url.pathname === '/health') return json(200, { ok:true, service:'nazuna-chess' });
-    const rpgPage = url.pathname.match(/^\/rpg\/([A-Za-z0-9_.-]{20,2048})\/?$/);
-    if (req.method === 'GET' && rpgPage) {
-      const html = await fs.readFile(rpgPagePath, 'utf8');
-      res.writeHead(200, { 'content-type':'text/html; charset=utf-8', 'cache-control':'no-store', 'x-content-type-options':'nosniff', 'referrer-policy':'no-referrer' });
-      return res.end(html);
-    }
-    const rpgApi = url.pathname.match(/^\/api\/rpg\/([A-Za-z0-9_.-]{20,2048})\/?$/);
-    if (req.method === 'GET' && rpgApi) {
-      const state = rpgWeb.publicState(rpgApi[1]);
-      return state ? json(200, state) : json(401, { error:'Link inválido ou expirado.' });
-    }
-    const rpgAction = url.pathname.match(/^\/api\/rpg\/([A-Za-z0-9_.-]{20,2048})\/action\/?$/);
-    if (req.method === 'POST' && rpgAction) {
-      const origin = req.headers.origin;
-      const host = req.headers.host;
-      if (origin && origin !== 'https://' + host && origin !== 'http://' + host) return json(403, { error:'Origem não autorizada.' });
-      if (req.headers['sec-fetch-site'] && !['same-origin','none'].includes(req.headers['sec-fetch-site'])) return json(403, { error:'Origem não autorizada.' });
-      let raw = '';
-      for await (const chunk of req) {
-        raw += chunk;
-        if (raw.length > 2048) return json(413, { error:'Requisição muito grande.' });
-      }
-      let body;
-      try { body = JSON.parse(raw || '{}'); } catch { return json(400, { error:'JSON inválido.' }); }
-      if (!body || typeof body !== 'object' || Array.isArray(body)) return json(400, { error:'Dados inválidos.' });
-      const action = typeof body.action === 'string' ? body.action : '';
-      const key = typeof body.key === 'string' ? (action === 'create_clan' ? body.key.trim().slice(0, 40) : body.key.toLowerCase().slice(0, 40)) : '';
-      const result = rpgWeb.performAction(rpgAction[1], action, key, body.quantity);
-      if (!result.success) return json(400, result);
-      const state = rpgWeb.publicState(rpgAction[1]);
-      return json(200, { ...result, state });
-    }
     const page = url.pathname.match(/^\/chess\/([a-f0-9]{48})\/?$/);
     if (req.method === 'GET' && page) {
       const html = await fs.readFile(chessPagePath, 'utf8');
