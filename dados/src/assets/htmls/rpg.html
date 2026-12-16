@@ -60,12 +60,12 @@ if(tab==='comida'){title='Comidas preparadas';items=data.cookedFood.map(x=>({nam
 if(tab==='sementes'){title='Sementes disponíveis';items=data.seeds.map(x=>({name:x.name,value:fmt(x.cost)+' moedas',sub:'Crescimento: '+Math.ceil(x.growTime/60000)+' min • Colheita: '+x.yield.map(y=>y.name+' ×'+y.qty).join(', ')}))}
 if(tab==='receitas'){title='Livro de receitas';items=data.cookingRecipes.map(x=>({name:x.name,value:fmt(x.gold)+' moedas',sub:'Ingredientes: '+x.requires.map(y=>y.name+' ×'+y.qty).join(', ')+' • Energia +'+x.energy+' • Venda '+fmt(x.sellPrice)}))}
 if(tab==='atividades'){title='Atividades em espera';items=data.cooldowns.map(x=>({name:x.name,value:Math.ceil(x.remainingMs/60000)+' min',sub:'Disponível em '+new Date(x.until).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}));if(!items.length)items=[{name:'Tudo liberado',value:'Pode jogar agora'}]}
-if(tab==='atividades'){
-  box.innerHTML+='<h3 class="section-title" style="margin-top:18px">Jogar agora</h3><div class="list"><button class="tab" data-action="fish">🎣 Pescar</button><button class="tab" data-action="mine">⛏️ Minerar</button><button class="tab" data-action="work">💼 Trabalhar</button></div>';
-}
 if(tab==='propriedades'){title='Propriedades';items=data.properties.map(x=>({name:x.name,value:'Nível '+fmt(x.level)}))}
 if(tab==='historico'){title='Estatísticas';items=Object.entries(data.stats).map(([name,value])=>({name:name.replace(/[A-Z]/g,m=>' '+m.toLowerCase()),value:fmt(value)}))}
 box.innerHTML='<h2 class="section-title">'+title+'</h2>'+rows(items);
+if(tab==='atividades'){
+  box.innerHTML+='<h3 class="section-title" style="margin-top:18px">Jogar agora</h3><div class="list"><button class="tab" data-action="fish">🎣 Pescar</button><button class="tab" data-action="mine">⛏️ Minerar</button><button class="tab" data-action="work">💼 Trabalhar</button></div>';
+}
 if(tab==='fazenda'){
   box.innerHTML+='<h3 class="section-title" style="margin-top:18px">Plantar sementes</h3><div class="list">'+data.seeds.map(x=>'<button class="tab" data-action="plant" data-key="'+esc(x.key)+'">🌱 '+esc(x.name)+' • '+fmt(x.cost)+' moedas</button>').join('')+'</div><button class="tab" style="margin-top:12px" data-action="harvest">🌾 Colher tudo que estiver pronto</button>';
 }
