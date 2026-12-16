@@ -99,7 +99,7 @@ function publicState(token) {
       ready: Number(plot?.readyAt) > 0 && Number(plot.readyAt) <= Date.now()
     }))
   };
-  const cookedFood = entries(u.cookedFood);
+  const cookedFood = entries(u.cookedFood).map(item => ({ ...item, key: item.name }));
   const seeds = Object.entries(econ.seeds || {}).map(([key, seed]) => ({
     key, name: String(seed?.name || key).slice(0, 80), cost: Number(seed?.cost) || 0,
     growTime: Number(seed?.growTime) || 0,
