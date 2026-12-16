@@ -137,6 +137,13 @@ function publicState(token) {
     },
     economy: { wallet: Number(u.wallet) || 0, bank: Number(u.bank) || 0 },
     inventory: entries(u.inventory), items: entries(u.items),
+    equipment: Object.entries(u.equipment || {}).map(([slot,key]) => ({
+      slot, key: key || null, name: key ? (econ.shop?.[key]?.name || key) : null
+    })),
+    pickaxe: u.tools?.pickaxe ? {
+      tier: String(u.tools.pickaxe.tier || ''), durability: Number(u.tools.pickaxe.dur) || 0,
+      max: Number(u.tools.pickaxe.max) || 0, key: String(u.tools.pickaxe.key || '')
+    } : null,
     materials: entries(u.materials), ingredients: entries(u.ingredients), tools: entries(u.tools),
     skills: Object.entries(u.skills || {}).map(([name, skill]) => ({
       name, level: Number(typeof skill === 'object' ? skill.level : skill) || 0,
@@ -255,6 +262,43 @@ function performAction(token, action, key, quantity = 1) {
       me.inventory[key]=(Number(me.inventory[key])||0)+qty;
     }
     return ok(item.type==='tool' && item.toolType==='pickaxe' ? 'Picareta comprada e equipada: '+(item.name||key)+'.' : 'Compra realizada: '+qty+' × '+(item.name||key)+'.');
+  }
+  if (action === 'equip') {
+    const item=econ.shop?.[key];
+    if(!item || item.type!=='equipment' || !item.slot)return fail('Esse item não pode ser equipado.');
+    me.inventory=me.inventory||{};
+    me.equipment=me.equipment||{weapon:null,armor:null,helmet:null,boots:null,shield:null,accessory:null};
+    if((Number(me.inventory[key])||0)<1)return fail('Você não possui esse item no inventário.');
+    const slot=item.slot;
+    const previous=me.equipment[slot];
+    if(previous)me.inventory[previous]=(Number(me.inventory[previous])||0)+1;
+    me.inventory[key]--;
+    me.equipment[slot]=key;
+    return ok('Equipado: '+(item.name||key)+'.'+(previous?' Item anterior devolvido ao inventário.':''));
+  }
+  if (action === 'unequip') {
+    const aliases={arma:'weapon',weapon:'weapon',armadura:'armor',armor:'armor',elmo:'helmet',helmet:'helmet',botas:'boots',boots:'boots',escudo:'shield',shield:'shield',acessorio:'accessory',anel:'accessory',accessory:'accessory'};
+    const slot=aliases[String(key||'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'')];
+    if(!slot)return fail('Slot inválido. Use arma, armadura, elmo, botas, escudo ou acessório.');
+    me.equipment=me.equipment||{};
+    const itemKey=me.equipment[slot];
+    if(!itemKey)return fail('Não há equipamento nesse slot.');
+    me.inventory=me.inventory||{};
+    me.inventory[itemKey]=(Number(me.inventory[itemKey])||0)+1;
+    me.equipment[slot]=null;
+    return ok('Equipamento devolvido ao inventário: '+(econ.shop?.[itemKey]?.name||itemKey)+'.');
+  }
+  if (action === 'repair') {
+    const pk=me.tools?.pickaxe;
+    if(!pk)return fail('Você não tem picareta equipada.');
+    const kits=Number(me.inventory?.repairkit)||0;
+    if(kits<1)return fail('Você não tem Kit de Reparos. Compre na loja.');
+    const repair=Number(econ.shop?.repairkit?.effect?.repair)||40;
+    const max=Number(pk.max)||(pk.tier==='bronze'?20:pk.tier==='ferro'?60:pk.tier==='diamante'?150:Number(pk.dur)||0);
+    if((Number(pk.dur)||0)>=max)return fail('Sua picareta já está com durabilidade máxima.');
+    pk.dur=Math.min(max,(Number(pk.dur)||0)+repair);
+    pk.max=max; me.inventory.repairkit=kits-1;
+    return ok('Picareta reparada: '+pk.dur+'/'+max+'. Kit consumido.');
   }
   if (action === 'fish') {
     const cd = Number(me.cooldowns.fish) || 0;
