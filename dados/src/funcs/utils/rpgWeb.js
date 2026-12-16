@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadEconomy, getEcoUser, saveEconomy, loadLevelingSafe, getLevelingUser, saveLevelingSafe, addSkillXP, updateChallenge, updatePeriodChallenge, updateQuestProgress, applyShopBonuses, getActivePickaxe, getSkillBonus, PICKAXE_TIER_MULT, giveMaterial } from '../../utils/database.js';
+import { loadEconomy, getEcoUser, saveEconomy, loadLevelingSafe, getLevelingUser, saveLevelingSafe, calculateNextLevelXp, addSkillXP, updateChallenge, updatePeriodChallenge, updateQuestProgress, applyShopBonuses, getActivePickaxe, getSkillBonus, PICKAXE_TIER_MULT, giveMaterial } from '../../utils/database.js';
 import { GRUPOS_DIR } from '../../utils/paths.js';
 import { recalcEquipmentBonuses } from '../../utils/equipment.js';
 
@@ -79,6 +79,7 @@ function publicState(token) {
   if (!player) return null;
   const u = player.user;
   const econ = loadEconomy();
+  const levelingUser = getLevelingUser(loadLevelingSafe(), player.id);
   const clanName = typeof u.clan === 'string' ? (econ.clans?.[u.clan]?.name || u.clan) : (u.clan?.name || null);
   const houseName = typeof u.house === 'string' ? u.house : (u.house?.name || u.house?.type || null);
   const pets = (Array.isArray(u.pets) ? u.pets : []).filter(Boolean).slice(0, 30).map(p => ({
@@ -136,6 +137,8 @@ function publicState(token) {
   return {
     profile: {
       level: Number(u.level) || 1, exp: Number(u.exp) || 0,
+      globalLevel: Number(levelingUser.level) || 1, globalXp: Number(levelingUser.xp) || 0,
+      globalNextLevelXp: calculateNextLevelXp(Number(levelingUser.level) || 1), patent: String(levelingUser.patent || 'Iniciante'),
       prestige: Number(typeof u.prestige === 'object' ? u.prestige.level : u.prestige) || 0,
       className: u.classe || 'Aventureiro', clan: clanName, house: houseName,
       streak: Number(u.streak?.count) || 0, reputation: Number(u.reputation?.points) || 0,
