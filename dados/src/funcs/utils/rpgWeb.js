@@ -89,7 +89,11 @@ function publicState(token) {
     speed: Number(p.speed) || 0, element: p.element || 'normal',
     hunger: Number(p.hunger) || 0, mood: Number(p.mood) || 0,
     wins: Number(p.wins) || 0, losses: Number(p.losses) || 0,
-    evolutions: Number(p.evolutions) || 0, lastTrain: Number(p.lastTrain) || 0
+    evolutions: Number(p.evolutions) || 0, lastTrain: Number(p.lastTrain) || 0,
+    equipment: Object.entries(p.equipment || {}).map(([slot, itemId]) => ({
+      slot, key: itemId, name: String(econ.shop?.[itemId]?.name || itemId),
+      stats: econ.shop?.[itemId]?.stats || {}
+    }))
   }));
   const farmData = u.farm && typeof u.farm === 'object' ? u.farm : {};
   const farm = {
@@ -283,6 +287,41 @@ function performAction(token, action, key, quantity = 1) {
       message += ' Subiu para o nível '+pet.level+'!';
     }
     return ok(message);
+  }
+  if (action === 'equip_pet' || action === 'unequip_pet') {
+    me.pets = Array.isArray(me.pets) ? me.pets : [];
+    const parts = String(key || '').split(':');
+    const index = Math.floor(Number(parts[0]) - 1);
+    const requested = parts.slice(1).join(':').trim().toLowerCase();
+    if (!Number.isInteger(index) || index < 0 || index >= me.pets.length) return fail('Pet inválido.');
+    const pet = me.pets[index];
+    pet.equipment = pet.equipment && typeof pet.equipment === 'object' ? pet.equipment : {};
+    me.inventory = me.inventory && typeof me.inventory === 'object' ? me.inventory : {};
+    if (action === 'unequip_pet') {
+      const slot = requested || 'accessory';
+      const itemId = pet.equipment[slot];
+      if (!itemId) return fail('Esse pet não tem equipamento nesse espaço.');
+      me.inventory[itemId] = (Number(me.inventory[itemId]) || 0) + 1;
+      delete pet.equipment[slot];
+      return ok('Equipamento removido de ' + pet.name + ' e devolvido ao inventário.');
+    }
+    if (!requested) return fail('Escolha um equipamento do inventário.');
+    const foundItemId = Object.keys(me.inventory).find(id => id.toLowerCase() === requested && Number(me.inventory[id]) > 0);
+    if (!foundItemId) return fail('Você não possui esse item no inventário.');
+    const item = econ.shop?.[foundItemId];
+    if (!item) return fail('Item inválido para equipamento de pet.');
+    let slot = 'weapon';
+    const itemName = String(item.name || foundItemId).toLowerCase();
+    if (itemName.includes('armadura') || itemName.includes('armor')) slot = 'armor';
+    else if (itemName.includes('escudo') || itemName.includes('shield')) slot = 'shield';
+    else if (itemName.includes('anel') || itemName.includes('ring') || itemName.includes('colar') || itemName.includes('collar')) slot = 'accessory';
+    else if (itemName.includes('poção') || itemName.includes('potion')) slot = 'potion';
+    else if (['slayer','bane','feather','talisman','eye'].some(part => foundItemId.includes(part))) slot = 'weapon';
+    const previous = pet.equipment[slot];
+    if (previous) me.inventory[previous] = (Number(me.inventory[previous]) || 0) + 1;
+    pet.equipment[slot] = foundItemId;
+    me.inventory[foundItemId] = Number(me.inventory[foundItemId]) - 1;
+    return ok((item.name || foundItemId) + ' equipado em ' + pet.name + ' (' + slot + ').');
   }
   if (action === 'craft') {
     const recipe=econ.recipes?.[key];
