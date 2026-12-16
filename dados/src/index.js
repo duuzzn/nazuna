@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import rpgWeb from './funcs/utils/rpgWeb.js';
 import sharp from 'sharp'
 function patchBaileysNewsletterFollow() {
   try {
@@ -6387,6 +6388,24 @@ Entre em contato com o dono do bot:
         } catch (e) {
           console.error('Erro em role.info:', e);
           await reply('❌ Ocorreu um erro ao buscar informações do rolê.');
+        }
+        break;
+      }
+
+      case 'rpglink':
+      case 'rpgweb': {
+        try {
+          const link = rpgWeb.createLink(sender);
+          await reply('⚔️ *SEU PORTAL RPG ESTÁ PRONTO!*
+
+Acesse seu personagem pelo link individual:
+' + link + '
+
+🔒 Não compartilhe esse link: ele dá acesso aos dados do seu personagem.
+⏳ O link expira em 7 dias. Use #rpglink para gerar outro.');
+        } catch (error) {
+          console.error('[RPG WEB] Falha ao gerar link:', error);
+          await reply('❌ Não consegui gerar seu portal. O administrador precisa configurar NAZUNA_PUBLIC_URL e NAZUNA_RPG_SECRET no Railway.');
         }
         break;
       }
