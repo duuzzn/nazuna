@@ -6392,6 +6392,7 @@ Entre em contato com o dono do bot:
         break;
       }
 
+      case 'perfilrpg':
       case 'rpglink':
       case 'rpgweb': {
         try {
@@ -6531,7 +6532,6 @@ Entre em contato com o dono do bot:
         break;
       }
 
-      case 'perfilrpg':
       case 'carteira':
       case 'banco':
       case 'depositar':
