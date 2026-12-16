@@ -107,6 +107,37 @@ const execAsync = promisify(exec);
 import { parseHTML } from 'linkedom';
 import axios from 'axios';
 
+async function sendRpgNativeSelect(nazu, jid, { title, body, footer = 'Nazuna RPG • Toque para escolher', buttonTitle = 'Ver opções', sectionTitle = 'Disponíveis', rows = [] }) {
+  const safeRows = rows.filter(row => row && typeof row.id === 'string' && row.id.length <= 200).slice(0, 10).map(row => ({
+    title: String(row.title || 'Opção').slice(0, 24),
+    description: String(row.description || '').slice(0, 72),
+    id: row.id
+  }));
+  if (!safeRows.length) return false;
+  const message = generateWAMessageFromContent(jid, {
+    viewOnceMessage: {
+      message: {
+        messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 },
+        interactiveMessage: {
+          header: { title: String(title).slice(0, 60), hasMediaAttachment: false },
+          body: { text: String(body).slice(0, 1024) },
+          footer: { text: String(footer).slice(0, 60) },
+          nativeFlowMessage: { buttons: [{
+            name: 'single_select',
+            buttonParamsJson: JSON.stringify({
+              title: String(buttonTitle).slice(0, 20),
+              sections: [{ title: String(sectionTitle).slice(0, 24), rows: safeRows }]
+            })
+          }] }
+        }
+      }
+    }
+  }, { userJid: nazu.user?.id });
+  await nazu.relayMessage(jid, message.message, { messageId: message.key.id });
+  return true;
+}
+
+
 // Baixa mídias de links diretos e páginas do ImgPile, tentando variantes do CDN.
 async function baixarMidiaInteracao(media) {
   const entrada = typeof media === 'string' ? media : media?.url;
@@ -6944,12 +6975,24 @@ Entre em contato com o dono do bot:
           if (sub === 'loja' || sub === 'lojarps') {
             const items = Object.entries(econ.shop || {});
             if (items.length === 0) return reply('❌ A loja está vazia no momento.');
-            let text = '╭━━━⊱ 🛍️ *LOJA DE ITENS* 🛍️ ⊱━━━╮\n│\n';
-            for (const [k, it] of items) {
-              text += `│ 🔹 *${k}*\n│   ${it.name} — ${fmt(it.price)}\n│\n`;
-            }
-            text += `╰━━━━━━━━━━━━━━━━━━━━━━━━╯\n\n💡 Compre com: ${prefix}comprar <item>`;
-            return reply(text);
+            const pageSize = 8;
+            const page = Math.max(0, Math.min(Math.ceil(items.length / pageSize) - 1, Number.parseInt(args[0], 10) || 0));
+            const pageItems = items.slice(page * pageSize, (page + 1) * pageSize);
+            const rows = pageItems.map(([key, item]) => ({
+              title: String(item.name || key),
+              description: `${fmt(item.price)} moedas • ${key}`,
+              id: `${prefix}comprar ${key}`
+            }));
+            if (page > 0) rows.push({ title: '← Página anterior', description: 'Voltar aos itens anteriores', id: `${prefix}loja ${page - 1}` });
+            if ((page + 1) * pageSize < items.length) rows.push({ title: 'Próxima página →', description: 'Ver mais itens da loja', id: `${prefix}loja ${page + 1}` });
+            await sendRpgNativeSelect(nazu, from, {
+              title: '🛍️ Loja do RPG',
+              body: `Carteira: ${fmt(me.wallet)} moedas\\nPágina ${page + 1}/${Math.ceil(items.length / pageSize)}\\nEscolha um item para comprar. O bot validará a compra antes de descontar suas moedas.`,
+              buttonTitle: 'Escolher item',
+              sectionTitle: 'Itens disponíveis',
+              rows
+            });
+            return;
           }
           if (sub === 'comprar' || sub === 'buy') {
             const rawKey = (args[0] || '');
@@ -8055,6 +8098,24 @@ Entre em contato com o dono do bot:
                 const last = o.lastCollect ? new Date(o.lastCollect).toLocaleDateString('pt-BR') : '—';
                 text += `• ${econ.propertiesCatalog[k]?.name || k} — desde ${last}\n`;
               }
+            }
+            const propertyRows = keys.filter(k => !me.properties?.[k]?.owned).map(k => {
+              const p = econ.propertiesCatalog[k];
+              return {
+                title: String(p.name || k),
+                description: `${fmt(p.price)} moedas • renda ${fmt(Number(p.incomeGoldPerDay) || 0)}/dia`,
+                id: `${prefix}cprop ${k}`
+              };
+            });
+            if (propertyRows.length) {
+              await sendRpgNativeSelect(nazu, from, {
+                title: '🏡 Propriedades',
+                body: text + '\\n\\nEscolha uma propriedade para comprar:',
+                buttonTitle: 'Ver propriedades',
+                sectionTitle: 'Disponíveis',
+                rows: propertyRows
+              });
+              return;
             }
             return reply(text);
           }
@@ -10121,9 +10182,19 @@ Entre em contato com o dono do bot:
               text += `   💰 ${data.price.toLocaleString()} | 📦 +${data.bonus.storage}\n\n`;
             }
             text += `💡 Use: ${prefix}casa comprar <tipo>`;
-          }
-
-          return reply(text);
+            const houseRows = Object.entries(casas).map(([id, data]) => ({
+              title: `${data.emoji} ${data.name}`,
+              description: `${data.price.toLocaleString('pt-BR')} moedas • renda ${data.renda.toLocaleString('pt-BR')}/dia`,
+              id: `${prefix}casa comprar ${id}`
+            }));
+            await sendRpgNativeSelect(nazu, from, {
+              title: '🏡 Comprar uma casa',
+              body: text + '\\n\\nToque em uma opção para iniciar a compra:',
+              buttonTitle: 'Escolher casa',
+              sectionTitle: 'Casas disponíveis',
+              rows: houseRows
+            });
+            return;
         }
 
         // Comprar casa
