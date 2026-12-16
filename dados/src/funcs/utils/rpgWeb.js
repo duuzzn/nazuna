@@ -224,6 +224,19 @@ function publicState(token) {
       requires: Object.entries(recipe?.requires || {}).map(([name,qty]) => ({name,qty:Number(qty)||0}))
     })).slice(0,100),
     cooldowns,
+    clanInfo: (() => {
+      const clan = u.clan ? econ.clans?.[u.clan] : null;
+      if (!clan) return null;
+      return {
+        id: String(clan.id || u.clan), name: String(clan.name || 'Clã'),
+        leader: String(clan.leader || ''), isLeader: clan.leader === player.id,
+        members: (Array.isArray(clan.members) ? clan.members : []).length,
+        pendingInvites: (Array.isArray(clan.pendingInvites) ? clan.pendingInvites : []).length,
+        createdAt: Number(clan.createdAt) || 0
+      };
+    })(),
+    clanInvites: Object.values(econ.clans || {}).filter(clan => Array.isArray(clan.pendingInvites) && clan.pendingInvites.includes(player.id))
+      .slice(0,20).map(clan => ({ id:String(clan.id), name:String(clan.name || clan.id), members:(clan.members || []).length })),
     groupDungeons: {
       catalog: Object.entries(GROUP_DUNGEONS).map(([id,dungeon]) => ({
         id, name:dungeon.name, emoji:dungeon.emoji, level:dungeon.level,
@@ -426,6 +439,67 @@ function performAction(token, action, key, quantity = 1) {
       return ok('Vitória na ' + dungeon.name + '! +' + reward.toLocaleString('pt-BR') + ' moedas, +' + dungeon.exp + ' EXP.' + (levels ? ' Você subiu ' + levels + ' nível(is)!' : ''));
     }
     return ok('Você foi derrotado na ' + dungeon.name + '. Não recebeu recompensa; a próxima tentativa estará disponível em 2 horas.');
+  }
+  if (action === 'create_clan') {
+    const name = String(key || '').trim();
+    if (me.clan) return fail('Você já pertence a um clã.');
+    if (name.length < 3 || name.length > 24) return fail('O nome do clã precisa ter entre 3 e 24 caracteres.');
+    const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    if (Object.values(econ.clans || {}).some(clan => normalize(clan.name) === normalize(name))) return fail('Já existe um clã com esse nome.');
+    const cost = 20000;
+    if (me.wallet < cost) return fail('Você precisa de 20.000 moedas para criar um clã.');
+    me.wallet -= cost;
+    econ.clans = econ.clans || {};
+    const nextId = Math.max(1, Number(econ.clanCounter) || 1);
+    econ.clanCounter = nextId + 1;
+    const id = 'clan_' + nextId;
+    econ.clans[id] = { id, name, leader:access.uid, members:[access.uid], pendingInvites:[], createdAt:now };
+    me.clan = id;
+    return ok('Clã ' + name + ' criado! Foram descontadas 20.000 moedas.');
+  }
+  if (action === 'clan_accept' || action === 'clan_decline') {
+    const clan = econ.clans?.[key];
+    if (!clan || !Array.isArray(clan.pendingInvites) || !clan.pendingInvites.includes(access.uid)) return fail('Convite não encontrado ou expirado.');
+    if (action === 'clan_accept') {
+      if (me.clan) return fail('Você já pertence a um clã. Saia dele antes de aceitar outro convite.');
+      clan.members = Array.isArray(clan.members) ? clan.members : [];
+      if (!clan.members.includes(access.uid)) clan.members.push(access.uid);
+      me.clan = clan.id;
+      clan.pendingInvites = clan.pendingInvites.filter(id => id !== access.uid);
+      return ok('Você entrou para o clã ' + clan.name + '!');
+    }
+    clan.pendingInvites = clan.pendingInvites.filter(id => id !== access.uid);
+    return ok('Você recusou o convite do clã ' + clan.name + '.');
+  }
+  if (action === 'clan_leave') {
+    if (!me.clan || !econ.clans?.[me.clan]) {
+      me.clan = null;
+      return ok('Você não estava em um clã ativo.');
+    }
+    const clan = econ.clans[me.clan];
+    clan.members = Array.isArray(clan.members) ? clan.members : [];
+    if (clan.leader === access.uid) {
+      const remaining = clan.members.filter(id => id !== access.uid);
+      if (remaining.length) {
+        clan.leader = remaining[0];
+        clan.members = remaining;
+        me.clan = null;
+        return ok('Você saiu do clã e a liderança foi transferida.');
+      }
+      for (const member of clan.members) {
+        const user = getEcoUser(econ, member);
+        if (user.clan === clan.id) user.clan = null;
+      }
+      delete econ.clans[clan.id];
+      me.clan = null;
+      return ok('Você saiu e o clã foi dissolvido por não haver outros membros.');
+    }
+    clan.members = clan.members.filter(id => id !== access.uid);
+    me.clan = null;
+    for (const other of Object.values(econ.clans || {})) {
+      if (Array.isArray(other.pendingInvites)) other.pendingInvites = other.pendingInvites.filter(id => id !== access.uid);
+    }
+    return ok('Você saiu do clã.');
   }
   if (action === 'party_create') {
     const dungeon = GROUP_DUNGEONS[key];
