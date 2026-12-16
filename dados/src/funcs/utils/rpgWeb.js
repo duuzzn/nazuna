@@ -148,8 +148,8 @@ function publicState(token) {
       key, name: String(item?.name || key).slice(0,80), price: Number(item?.price)||0,
       type: String(item?.type || (item?.toolType ? 'tool' : 'item')).slice(0,30)
     })).filter(item => item.price > 0).slice(0,100),
-    craftingRecipes: Object.entries(econ.recipes || {}).map(([key,recipe]) => ({
-      key, name: String(recipe?.name || key).slice(0,80), gold: Number(recipe?.gold)||0,
+    craftingRecipes: Object.entries(econ.recipes || {}).filter(([key]) => econ.shop?.[key]).map(([key,recipe]) => ({
+      key, name: String(econ.shop[key]?.name || key).slice(0,80), gold: Number(recipe?.gold)||0,
       requires: Object.entries(recipe?.requires || {}).map(([name,qty]) => ({name,qty:Number(qty)||0}))
     })).slice(0,100),
     cooldowns,
@@ -222,23 +222,39 @@ function performAction(token, action, key, quantity = 1) {
     for(const [material,qty] of Object.entries(requirements)) if((Number(me.materials?.[material])||0)<qty)return fail('Materiais insuficientes: '+material+' ×'+qty+'.');
     const gold=Number(recipe.gold)||0;
     if(me.wallet<gold)return fail('Moedas insuficientes para fabricar.');
-    me.wallet-=gold; me.materials=me.materials||{};
+    const item=econ.shop?.[key];
+    if(!item)return fail('Este item não está disponível na loja para fabricação.');
+    me.materials=me.materials||{};
     for(const [material,qty] of Object.entries(requirements))me.materials[material]-=qty;
-    me.inventory=me.inventory||{};
-    me.inventory[key]=(Number(me.inventory[key])||0)+1;
+    me.wallet-=gold;
+    if(item.type==='tool' && item.toolType==='pickaxe'){
+      me.tools=me.tools||{};
+      me.tools.pickaxe={tier:item.tier,dur:item.durability,max:item.durability,key};
+    } else {
+      me.inventory=me.inventory||{};
+      me.inventory[key]=(Number(me.inventory[key])||0)+1;
+    }
     addSkillXP(me,'forging',1); updateChallenge(me,'forge',1,true); updatePeriodChallenge(me,'forge',1,true);
     updateQuestProgress(me,'forge',1);
-    return ok('Item fabricado: '+key+'.');
+    return ok(item.type==='tool' && item.toolType==='pickaxe' ? 'Picareta fabricada e equipada: '+(item.name||key)+'.' : 'Item fabricado: '+(item.name||key)+'.');
   }
   if (action === 'buy') {
     const item=econ.shop?.[key];
     if(!item)return fail('Item não encontrado na loja.');
     const price=Number(item.price)||0;
     const qty=Math.max(1,Math.min(10,Math.floor(Number(quantity)||1)));
+    if(!Number.isFinite(price)||price<=0)return fail('Preço inválido para este item.');
+    if(item.type==='tool' && item.toolType==='pickaxe' && qty!==1)return fail('Picaretas são compradas uma por vez e equipadas automaticamente.');
     if(me.wallet<price*qty)return fail('Moedas insuficientes para comprar.');
-    me.wallet-=price*qty; me.inventory=me.inventory||{};
-    me.inventory[key]=(Number(me.inventory[key])||0)+qty;
-    return ok('Compra realizada: '+qty+' × '+(item.name||key)+'.');
+    me.wallet-=price*qty;
+    if(item.type==='tool' && item.toolType==='pickaxe'){
+      me.tools=me.tools||{};
+      me.tools.pickaxe={tier:item.tier,dur:item.durability,max:item.durability,key};
+    } else {
+      me.inventory=me.inventory||{};
+      me.inventory[key]=(Number(me.inventory[key])||0)+qty;
+    }
+    return ok(item.type==='tool' && item.toolType==='pickaxe' ? 'Picareta comprada e equipada: '+(item.name||key)+'.' : 'Compra realizada: '+qty+' × '+(item.name||key)+'.');
   }
   if (action === 'fish') {
     const cd = Number(me.cooldowns.fish) || 0;
