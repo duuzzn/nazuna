@@ -311,8 +311,8 @@ const RPG_CLASSES = {
   guerreiro:{name:'Guerreiro',emoji:'⚔️',bonus:{attack:20,defense:10},skill:'Fúria',skillDesc:'+30% dano em duelos'},
   mago:{name:'Mago',emoji:'🧙',bonus:{attack:15,mana:30},skill:'Arcano',skillDesc:'+25% ganho em mineração mágica'},
   arqueiro:{name:'Arqueiro',emoji:'🏹',bonus:{attack:18,speed:15},skill:'Precisão',skillDesc:'+20% chance de crítico'},
-  curandeiro:{name:'Curandeiro',emoji:'💚',bonus:{defense:15,healing:25},skill:'Cura',skillDesc:'Cura 20% HP após batalhas'},
-  ladino:{name:'Ladino',emoji:'🗡️',bonus:{attack:12,luck:20},skill:'Roubo',skillDesc:'+15% ganho em crimes'},
+  curandeiro:{name:'Clérigo',emoji:'✨',bonus:{defense:15,healing:25},skill:'Cura',skillDesc:'Cura 20% HP após batalhas'},
+  ladino:{name:'Assassino',emoji:'🗡️',bonus:{attack:12,luck:20},skill:'Roubo',skillDesc:'+15% ganho em crimes'},
   paladino:{name:'Paladino',emoji:'🛡️',bonus:{defense:25,attack:10},skill:'Proteção',skillDesc:'-20% dano recebido'}
 };
 
