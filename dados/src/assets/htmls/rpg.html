@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10131b"><title>Nazuna • RPG</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0e15;--panel:#171d2a;--line:#ffffff18;--gold:#e8bd72;--muted:#a6afc2;--blue:#83b9ff;--green:#7dd6a0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#39415a 0,#171d2b 38%,var(--bg) 78%);color:#f7f2e9;font:15px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;padding:18px 14px calc(30px + env(safe-area-inset-bottom))}
+main{width:min(100%,900px);margin:auto}.hero{text-align:center;padding:16px 0 20px}.crest{font-size:34px;filter:drop-shadow(0 0 16px #e8bd7266)}h1{font-size:clamp(26px,7vw,38px);letter-spacing:.08em;color:var(--gold);margin:4px 0}.sub{color:var(--muted);margin:0}
+.panel{background:linear-gradient(145deg,#202a3cdd,#131925ee);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 12px 34px #0004}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.muted{color:var(--muted)}.level{font-size:14px;color:var(--gold)}.big{font-size:27px;font-weight:750}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{background:#ffffff08;border:1px solid var(--line);border-radius:13px;padding:12px}.stat small{display:block;color:var(--muted);margin-bottom:5px}.bar{height:9px;background:#ffffff14;border-radius:20px;overflow:hidden;margin-top:7px}.bar i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#b17b3e,var(--gold));width:0;transition:width .7s}.bar.hp i{background:linear-gradient(90deg,#a83c4e,#ff7e87)}.bar.mp i{background:linear-gradient(90deg,#3978c5,#83b9ff)}.bar.st i{background:linear-gradient(90deg,#33875a,#7dd6a0)}
+.tabs{display:flex;gap:8px;overflow:auto;padding:3px 0 8px}.tab{white-space:nowrap;border:1px solid var(--line);background:#ffffff0a;color:#ddd;border-radius:999px;padding:9px 13px}.tab.active{border-color:#e8bd72aa;color:var(--gold);background:#e8bd7218}
+.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.item{background:#ffffff08;border:1px solid var(--line);padding:11px;border-radius:11px;display:flex;justify-content:space-between;align-items:center;gap:8px}.item small{display:block;color:var(--muted);font-size:12px;margin-top:4px}.empty{color:var(--muted);text-align:center;padding:20px}.section-title{color:var(--gold);margin:0 0 12px;font-size:17px}.footer{text-align:center;color:#788398;font-size:12px;padding:16px}
+@media(max-width:520px){.grid,.list{grid-template-columns:1fr 1fr}.panel{padding:13px}.big{font-size:22px}}
+</style></head><body><main>
+<header class="hero"><div class="crest">⚔️ ✦ 🐉</div><h1>NAZUNA RPG</h1><p class="sub">Seu mundo. Sua jornada. Sua lenda.</p></header>
+<div id="app"><section class="panel empty">Invocando seus dados de aventureiro…</section></div>
+<div class="footer">NAZUNA RPG • Portal de aventureiro</div></main>
+<script>
+const token=location.pathname.split('/').filter(Boolean).pop();let data=null,tab='perfil';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct=(v,m)=>Math.max(0,Math.min(100,(Number(v)||0)/(Number(m)||1)*100));
+const fmt=v=>Number(v||0).toLocaleString('pt-BR');
+function rows(items){return items.length?'<div class="list">'+items.map(x=>'<div class="item"><div>'+esc(x.name)+(x.sub?'<small>'+esc(x.sub)+'</small>':'')+'</div><b>'+esc(x.value)+'</b></div>').join('')+'</div>':'<div class="empty">Nenhum registro encontrado nesta seção.</div>'}
+async function load(){const r=await fetch('/api/rpg/'+encodeURIComponent(token),{cache:'no-store'});const j=await r.json();if(!r.ok)throw Error(j.error||'Não foi possível carregar seu personagem.');data=j;render()}
+function render(){const p=data.profile,e=data.economy,app=document.getElementById('app');
+app.innerHTML=`
+<section class="panel"><div class="row"><div><div class="level">AVENTUREIRO • NÍVEL ${p.level}</div><div class="big">${esc(p.className)}</div><div class="muted">Prestígio ${p.prestige} • ${esc(p.clan||'Sem clã')}</div></div><div style="font-size:42px">🛡️</div></div>
+<div class="grid" style="margin-top:16px"><div class="stat"><small>❤️ Vida • ${p.hp}/${p.maxHp}</small><div class="bar hp"><i style="width:${pct(p.hp,p.maxHp)}%"></i></div></div><div class="stat"><small>💧 Mana • ${p.mana}/${p.maxMana}</small><div class="bar mp"><i style="width:${pct(p.mana,p.maxMana)}%"></i></div></div><div class="stat"><small>⚡ Energia • ${p.stamina}/${p.maxStamina}</small><div class="bar st"><i style="width:${pct(p.stamina,p.maxStamina)}%"></i></div></div><div class="stat"><small>⚔️ Poder</small><div class="big">${fmt(p.power)}</div></div></div></section>
+<section class="panel"><div class="grid"><div class="stat"><small>🪙 Carteira</small><div class="big">${fmt(e.wallet)}</div></div><div class="stat"><small>🏦 Banco</small><div class="big">${fmt(e.bank)}</div></div></div></section>
+<nav class="tabs">${[['perfil','👤 Perfil'],['inventario','🎒 Inventário'],['materiais','⛏️ Materiais'],['ingredientes','🥕 Ingredientes'],['ferramentas','🧰 Ferramentas'],['habilidades','✨ Habilidades'],['pets','🐾 Pets'],['missoes','📜 Missões'],['fazenda','🌱 Fazenda'],['comida','🍳 Comida'],['sementes','🌾 Sementes'],['receitas','📖 Receitas'],['atividades','⏳ Atividades'],['propriedades','🏡 Propriedades'],['historico','🏆 Histórico']].map(([id,label])=>'<button class="tab '+(tab===id?'active':'')+'" data-tab="'+id+'">'+label+'</button>').join('')}</nav>
+<section class="panel" id="content"></section>`;
+app.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.tab;render()}));
+const box=document.getElementById('content');let title='',items=[];
+if(tab==='perfil'){title='Atributos do aventureiro';items=[['Classe',p.className],['Clã',p.clan||'Nenhum'],['Moradia',p.house||'Nenhuma'],['Trabalho',p.job||'Nenhum'],['Experiência',fmt(p.exp)],['Força',fmt(p.strength)],['Defesa',fmt(p.defense)],['Agilidade',fmt(p.agility)],['Inteligência',fmt(p.intelligence)],['Sorte',fmt(p.luck)]]}
+if(tab==='inventario'){title='Inventário';items=[...data.inventory,...data.items].map(x=>({name:x.name,value:'× '+fmt(x.qty),sub:x.details?.type||''}))}
+if(tab==='materiais'){title='Materiais';items=data.materials.map(x=>({name:x.name,value:'× '+fmt(x.qty)}))}
+if(tab==='ingredientes'){title='Ingredientes para cozinha e plantação';items=data.ingredients.map(x=>({name:x.name,value:'× '+fmt(x.qty)}))}
+if(tab==='ferramentas'){title='Ferramentas';items=data.tools.map(x=>({name:x.name,value:'× '+fmt(x.qty),sub:x.details?.durability?'Durabilidade '+x.details.durability:''}))}
+if(tab==='habilidades'){title='Habilidades';items=data.skills.map(x=>({name:x.name,value:'Nível '+x.level,sub:'EXP '+fmt(x.exp)}))}
+if(tab==='pets'){title='Seus pets';items=data.pets.map(x=>({name:x.emoji+' '+x.name,value:'Nível '+x.level,sub:'❤️ '+x.hp+'/'+x.maxHp+' • ⚔️ '+x.attack+' • 🛡️ '+x.defense+' • '+esc(x.element)}))}
+if(tab==='missoes'){title='Missões diárias';items=data.quests.map(x=>({name:x.name,value:(x.claimed?'Resgatada':' '+x.progress+'/'+x.goal),sub:'Recompensa '+fmt(x.reward)+' moedas • '+fmt(x.exp)+' EXP'}))}
+if(tab==='fazenda'){title='Sua fazenda';items=data.farm.plots.map((x,i)=>({name:'Terreno '+(i+1)+' • '+x.seed,value:x.ready?'Pronta para colher':'Em crescimento',sub:x.ready?'Pode colher agora':'Pronta em '+Math.max(0,Math.ceil((x.readyAt-Date.now())/60000))+' min'}));items.unshift({name:'Terrenos ocupados',value:data.farm.plots.length+'/'+data.farm.maxPlots})}
+if(tab==='comida'){title='Comidas preparadas';items=data.cookedFood.map(x=>({name:x.name,value:'× '+fmt(x.qty)}))}
+if(tab==='sementes'){title='Sementes disponíveis';items=data.seeds.map(x=>({name:x.name,value:fmt(x.cost)+' moedas',sub:'Crescimento: '+Math.ceil(x.growTime/60000)+' min • Colheita: '+x.yield.map(y=>y.name+' ×'+y.qty).join(', ')}))}
+if(tab==='receitas'){title='Livro de receitas';items=data.cookingRecipes.map(x=>({name:x.name,value:fmt(x.gold)+' moedas',sub:'Ingredientes: '+x.requires.map(y=>y.name+' ×'+y.qty).join(', ')+' • Energia +'+x.energy+' • Venda '+fmt(x.sellPrice)}))}
+if(tab==='atividades'){title='Atividades em espera';items=data.cooldowns.map(x=>({name:x.name,value:Math.ceil(x.remainingMs/60000)+' min',sub:'Disponível em '+new Date(x.until).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}));if(!items.length)items=[{name:'Tudo liberado',value:'Pode jogar agora'}]}
+if(tab==='propriedades'){title='Propriedades';items=data.properties.map(x=>({name:x.name,value:'Nível '+fmt(x.level)}))}
+if(tab==='historico'){title='Estatísticas';items=Object.entries(data.stats).map(([name,value])=>({name:name.replace(/[A-Z]/g,m=>' '+m.toLowerCase()),value:fmt(value)}))}
+box.innerHTML='<h2 class="section-title">'+title+'</h2>'+rows(items);
+}
+load().catch(e=>document.getElementById('app').innerHTML='<section class="panel empty">⚠️ '+esc(e.message)+'<br><br>Gere um novo link pelo comando #rpglink no WhatsApp.</section>');
+</script></body></html>
