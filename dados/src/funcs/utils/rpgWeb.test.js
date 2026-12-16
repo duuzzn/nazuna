@@ -179,6 +179,33 @@ test('portal binds one player to an active group and persists RPG actions', asyn
   assert.equal(unequippedPet.pets[0].equipment.weapon, undefined);
   assert.equal(unequippedPet.inventory.pet_sword, 1);
 
+  const enchantEconomy = db.loadEconomy();
+  const enchantPlayer = db.getEcoUser(enchantEconomy, userId);
+  const weaponEntry = Object.entries(enchantEconomy.shop || {}).find(([, item]) => item?.type === 'equipment' && item?.slot === 'weapon');
+  assert.ok(weaponEntry, 'Fixture precisa ter uma arma equipável.');
+  const [weaponKey] = weaponEntry;
+  enchantPlayer.wallet = 100000;
+  enchantPlayer.materials = { ...(enchantPlayer.materials || {}), cristal: 100 };
+  enchantPlayer.equipment = { ...(enchantPlayer.equipment || {}), weapon: weaponKey };
+  enchantPlayer.enchantments = {};
+  db.saveEconomy(enchantEconomy);
+  const beforeAttackBonus = Number(enchantPlayer.attackBonus) || 0;
+  const originalEnchantRandom = Math.random;
+  let enchanted;
+  try {
+    Math.random = () => 0;
+    enchanted = portal.performAction(token, 'enchant');
+  } finally {
+    Math.random = originalEnchantRandom;
+  }
+  assert.equal(enchanted.success, true);
+  const enchantedPlayer = db.getEcoUser(db.loadEconomy(), userId);
+  assert.equal(enchantedPlayer.enchantments[weaponKey], 1);
+  assert.equal(enchantedPlayer.wallet, 95000);
+  assert.equal(enchantedPlayer.materials.cristal, 97);
+  assert.equal(enchantedPlayer.attackBonus, beforeAttackBonus + 5);
+  assert.equal(portal.publicState(token).equipment.find(x => x.slot === 'weapon').enchantLevel, 1);
+
   const beforeProperty = portal.publicState(token).economy.wallet;
   const buyProperty = portal.performAction(token, 'buy_property', 'casa');
   assert.equal(buyProperty.success, true);
