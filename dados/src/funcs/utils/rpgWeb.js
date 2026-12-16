@@ -161,7 +161,7 @@ function publicState(token) {
     name: q.name || q.id || 'Missão', progress: Number(q.progress) || 0,
     goal: Number(q.goal) || 0, reward: Number(q.reward) || 0,
     exp: Number(q.exp) || 0, claimed: Boolean(q.claimed)
-  })) : [];
+  }));
   return {
     profile: {
       level: Number(u.level) || 1, exp: Number(u.exp) || 0,
