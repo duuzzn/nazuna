@@ -7027,6 +7027,7 @@ Entre em contato com o dono do bot:
 ╰━━━━━━━━━━━━━━━━━━━━╯`);
             }
             // Caso contrário, vai para o inventário
+            me.inventory = me.inventory || {};
             me.inventory[key] = (me.inventory[key] || 0) + 1;
             saveEconomy(econ);
             return reply(`╭━━━⊱ ✅ *COMPRA* ✅ ⊱━━━╮
@@ -8130,6 +8131,7 @@ Entre em contato com o dono do bot:
             if (me.properties?.[key]?.owned) return reply('Você já possui essa propriedade.');
             if (me.wallet < prop.price) return reply('Saldo insuficiente.');
             me.wallet -= prop.price;
+            me.properties = me.properties || {};
             me.properties[key] = { owned: true, lastCollect: Date.now() };
             saveEconomy(econ);
             return reply(`🏠 Você comprou ${prop.name}!`);
@@ -10210,6 +10212,7 @@ Entre em contato com o dono do bot:
           }
 
           const casa = casas[tipo];
+          if (me.house.type) return reply('🏠 Você já possui uma casa. Use as opções de decoração e coleta da sua propriedade atual.');
           if (me.wallet < casa.price) {
             return reply(`💰 Você precisa de ${casa.price.toLocaleString()} para comprar ${casa.name}!`);
           }
