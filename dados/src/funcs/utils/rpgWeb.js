@@ -318,7 +318,8 @@ function performAction(token, action, key, quantity = 1) {
     if (!item || (item.type !== 'pet_equipment' && !(item.type === 'consumable' && /po[cç][aã]o|potion/i.test(String(item.name || foundItemId))))) {
       return fail('Esse item não pode ser equipado em pets.');
     }
-    let slot = item.slot || 'weapon';
+    const isPotion = item.type === 'consumable' && /po[cç][aã]o|potion/i.test(String(item.name || foundItemId));
+    let slot = item.slot || (isPotion ? 'potion' : 'weapon');
     if (!['weapon','armor','shield','accessory','potion'].includes(slot)) return fail('Espaço de equipamento inválido.');
     const previous = pet.equipment[slot];
     if (previous) me.inventory[previous] = (Number(me.inventory[previous]) || 0) + 1;
