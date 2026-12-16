@@ -69,7 +69,8 @@ app.innerHTML=`
 app.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.tab;render()}));
 const box=document.getElementById('content');let title='',items=[];
 if(tab==='perfil'){title='Atributos do aventureiro';items=[['Nível global',p.globalLevel],['Patente',p.patent],['XP global',fmt(p.globalXp)+' / '+fmt(p.globalNextLevelXp)],['Classe',p.className],['Clã',p.clan||'Nenhum'],['Moradia',p.house||'Nenhuma'],['Trabalho',p.job||'Nenhum'],['EXP RPG',fmt(p.exp)],['Força',fmt(p.strength)],['Defesa',fmt(p.defense)],['Bônus de ataque','+'+fmt(p.attackBonus||0)],['Bônus de defesa','+'+fmt(p.defenseBonus||0)],['Agilidade',fmt(p.agility)],['Inteligência',fmt(p.intelligence)],['Sorte',fmt(p.luck)]]}
-if(tab==='cla'){title='Seu clã';items=data.clanInfo?[{name:data.clanInfo.name,value:data.clanInfo.isLeader?'👑 Líder':'👥 Membro',sub:data.clanInfo.members+' integrantes • ID '+data.clanInfo.id}]:[{name:'Sem clã',value:'Você ainda não pertence a um clã.'}]}\nif(tab==='inventario'){title='Inventário';items=[...data.inventory,...data.items].map(x=>({name:x.name,value:'× '+fmt(x.qty),sub:x.details?.type||''}))}
+if(tab==='cla'){title='Seu clã';items=data.clanInfo?[{name:data.clanInfo.name,value:data.clanInfo.isLeader?'👑 Líder':'👥 Membro',sub:data.clanInfo.members+' integrantes • ID '+data.clanInfo.id}]:[{name:'Sem clã',value:'Você ainda não pertence a um clã.'}]}
+if(tab==='inventario'){title='Inventário';items=[...data.inventory,...data.items].map(x=>({name:x.name,value:'× '+fmt(x.qty),sub:x.details?.type||''}))}
 if(tab==='materiais'){title='Materiais';items=data.materials.map(x=>({name:x.name,value:'× '+fmt(x.qty)}))}
 if(tab==='ingredientes'){title='Ingredientes para cozinha e plantação';items=data.ingredients.map(x=>({name:x.name,value:'× '+fmt(x.qty)}))}
 if(tab==='ferramentas'){title='Ferramentas';items=data.tools.map(x=>({name:x.name,value:'× '+fmt(x.qty),sub:x.details?.durability?'Durabilidade '+x.details.durability:''}))}
