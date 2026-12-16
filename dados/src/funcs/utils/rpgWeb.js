@@ -435,7 +435,7 @@ function performAction(token, action, key, quantity = 1) {
     for (const party of Object.values(econ.dungeonParties)) {
       if (party?.groupId === access.gid && (party.members || []).includes(access.uid)) return fail('Você já está em uma party neste grupo.');
     }
-    const id = 'party_' + now + '_' + access.gid.replace(/\D/g,'').slice(-6);
+    const id = 'party_' + access.gid.replace(/\D/g,'').slice(-6) + '_' + now + '_' + crypto.randomBytes(4).toString('hex');
     econ.dungeonParties[id] = {
       id, type:key, leader:access.uid, members:[access.uid], maxMembers:dungeon.players,
       created:now, status:'waiting', groupId:access.gid
