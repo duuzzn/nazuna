@@ -13,6 +13,7 @@ import crypto from 'crypto';
 import { createServer } from 'node:http';
 import chessWeb from './funcs/utils/chess.js';
 import rpgWeb from './funcs/utils/rpgWeb.js';
+import { createRpgHttpHandler } from './funcs/utils/rpgHttp.js';
 import axios from 'axios';
 import util from 'util';
 import PerformanceOptimizer from './utils/performanceOptimizer.js';
@@ -26,25 +27,23 @@ const __dirname = dirname(__filename);
 
 const chessPagePath = join(__dirname, 'assets', 'htmls', 'chess.html');
 const rpgPagePath = join(__dirname, 'assets', 'htmls', 'rpg.html');
+const handleRpgHttp = createRpgHttpHandler({ rpgWeb, rpgPagePath });
 const chessHttpServer = createServer(async (req, res) => {
+  try {
+    if (await handleRpgHttp(req, res)) return;
+  } catch (error) {
+    console.error('[RPG WEB] Erro ao processar rota:', error);
+    res.writeHead(500, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' });
+    res.end(JSON.stringify({ error: 'Erro interno no portal RPG.' }));
+    return;
+  }
   const url = new URL(req.url || '/', 'http://localhost');
   const json = (code, data) => {
-    res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*' });
+    res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' });
     res.end(JSON.stringify(data));
   };
   try {
     if (req.method === 'GET' && url.pathname === '/health') return json(200, { ok:true, service:'nazuna-chess' });
-    const rpgPage = url.pathname.match(/^\/rpg\/([A-Za-z0-9_.-]{20,2048})\/?$/);
-    if (req.method === 'GET' && rpgPage) {
-      const html = await fs.readFile(rpgPagePath, 'utf8');
-      res.writeHead(200, { 'content-type':'text/html; charset=utf-8', 'cache-control':'no-store', 'x-content-type-options':'nosniff' });
-      return res.end(html);
-    }
-    const rpgApi = url.pathname.match(/^\/api\/rpg\/([A-Za-z0-9_.-]{20,2048})\/?$/);
-    if (req.method === 'GET' && rpgApi) {
-      const state = rpgWeb.publicState(rpgApi[1]);
-      return state ? json(200, state) : json(401, { error:'Link inválido ou expirado.' });
-    }
     const page = url.pathname.match(/^\/chess\/([a-f0-9]{48})\/?$/);
     if (req.method === 'GET' && page) {
       const html = await fs.readFile(chessPagePath, 'utf8');
