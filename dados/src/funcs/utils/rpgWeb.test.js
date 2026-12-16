@@ -22,6 +22,12 @@ test('portal binds one player to an active group and persists RPG actions', asyn
   const db = await import('../../utils/database.js');
   const portal = await import('./rpgWeb.js');
 
+  // O segredo pode ser carregado após o import do módulo em alguns modos de inicialização.
+  const runtimeSecret = process.env.NAZUNA_RPG_SECRET;
+  delete process.env.NAZUNA_RPG_SECRET;
+  assert.throws(() => portal.createLink(userId, groupId), /NAZUNA_RPG_SECRET/);
+  process.env.NAZUNA_RPG_SECRET = runtimeSecret;
+
   // Garante que nenhum botão visível aponta para uma ação inexistente no backend.
   const pageHtml = await fs.readFile(new URL('../../assets/htmls/rpg.html', import.meta.url), 'utf8');
   const portalSource = await fs.readFile(new URL('./rpgWeb.js', import.meta.url), 'utf8');
