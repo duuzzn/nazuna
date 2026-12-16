@@ -58,7 +58,7 @@ test('portal binds one player to an active group and persists RPG actions', asyn
 
   const claim = portal.performAction(token, 'claim_quests', '');
   assert.equal(claim.success, true);
-  assert.match(claim.message, /15\.000/);
+  assert.match(claim.message, /5\.000 moedas de missões/);
   const claimedEconomy = db.loadEconomy();
   assert.equal(db.getEcoUser(claimedEconomy, userId).quests.daily[0].claimed, true);
   const claimedLeveling = db.getLevelingUser(db.loadLevelingSafe(), userId);
