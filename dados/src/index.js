@@ -6407,8 +6407,18 @@ Entre em contato com o dono do bot:
             await reply('⚠️ Não consegui te enviar o link no privado. Abra uma conversa privada com o bot e tente novamente no grupo.');
           }
         } catch (error) {
+          const reason = String(error?.message || 'erro desconhecido');
           console.error('[RPG WEB] Falha ao gerar link:', error);
-          await reply('❌ Não consegui gerar seu portal. Confira se NAZUNA_PUBLIC_URL e NAZUNA_RPG_SECRET estão configurados no Railway e se o Modo RPG está ativo.');
+          const safeReason = reason.includes('NAZUNA_RPG_SECRET')
+            ? 'O segredo de acesso do portal não está disponível no processo do bot.'
+            : reason.includes('URL pública')
+              ? 'A URL pública do portal não está configurada.'
+              : reason.includes('Modo RPG')
+                ? 'O Modo RPG não foi localizado como ativo neste grupo.'
+                : reason.includes('inicializar seu personagem')
+                  ? 'Não foi possível gravar os dados iniciais do personagem na economia.'
+                  : 'Falha interna ao preparar o portal. O motivo foi registrado nos logs.';
+          await reply('❌ Não consegui gerar seu portal. ' + safeReason);
         }
         break;
       }
