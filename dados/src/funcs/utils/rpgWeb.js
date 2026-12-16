@@ -11,9 +11,12 @@ function sign(payload) {
   const sig = crypto.createHmac('sha256', secret).update(body).digest('base64url');
   return body + '.' + sig;
 }
+
 function verify(token) {
   if (!secret || typeof token !== 'string' || token.length > 2048) return null;
-  const [body, signature] = token.split('.');
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [body, signature] = parts;
   if (!body || !signature) return null;
   const expected = crypto.createHmac('sha256', secret).update(body).digest();
   let actual;
@@ -21,10 +24,11 @@ function verify(token) {
   if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) return null;
   try {
     const data = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
-    if (!data.uid || !data.exp || data.exp < Date.now()) return null;
+    if (!data.uid || !Number.isFinite(data.exp) || data.exp < Date.now()) return null;
     return data;
   } catch { return null; }
 }
+
 function createLink(userId) {
   const uid = String(userId || '').trim();
   if (!uid || uid.length > 160 || !uid.includes('@')) throw new Error('Identificador de jogador inválido.');
@@ -33,33 +37,74 @@ function createLink(userId) {
   if (!base) throw new Error('URL pública não configurada. Defina NAZUNA_PUBLIC_URL no Railway.');
   return base + '/rpg/' + token;
 }
+
 function getPlayer(token) {
   const access = verify(token);
   if (!access) return null;
   const econ = loadEconomy();
-  const user = getEcoUser(econ, access.uid);
-  return { id: access.uid, user };
+  const user = econ.users?.[access.uid];
+  if (!user || typeof user !== 'object') return null;
+  return { id: access.uid, user: getEcoUser(econ, access.uid) };
 }
+
+function entries(source, valueKey = 'qty') {
+  if (!source || typeof source !== 'object' || Array.isArray(source)) return [];
+  return Object.entries(source).map(([name, value]) => ({
+    name,
+    [valueKey]: typeof value === 'number' || typeof value === 'string' ? value : (value?.quantity ?? value?.qty ?? value?.count ?? 1),
+    details: value && typeof value === 'object' && !Array.isArray(value) ? {
+      type: value.type || null, level: value.level ?? null, slot: value.slot || null,
+      equipped: Boolean(value.equipped), durability: value.durability ?? null
+    } : null
+  })).filter(item => Number(item[valueKey]) > 0 || item.details);
+}
+
 function publicState(token) {
   const player = getPlayer(token);
   if (!player) return null;
   const u = player.user;
-  const inventory = Object.entries(u.inventory || {}).filter(([,qty]) => Number(qty) > 0).map(([name,qty]) => ({ name, qty }));
-  const materials = Object.entries(u.materials || {}).filter(([,qty]) => Number(qty) > 0).map(([name,qty]) => ({ name, qty }));
+  const pets = (Array.isArray(u.pets) ? u.pets : []).filter(Boolean).slice(0, 30).map(p => ({
+    name: p.name || 'Pet', emoji: p.emoji || '🐾', type: p.type || 'Pet',
+    level: Number(p.level) || 1, exp: Number(p.exp) || 0,
+    hp: Number(p.hp) || 0, maxHp: Number(p.maxHp) || 100,
+    attack: Number(p.attack) || 0, defense: Number(p.defense) || 0,
+    speed: Number(p.speed) || 0, element: p.element || 'normal',
+    hunger: Number(p.hunger) || 0, mood: Number(p.mood) || 0,
+    wins: Number(p.wins) || 0, losses: Number(p.losses) || 0
+  }));
+  const quests = Array.isArray(u.quests?.daily) ? u.quests.daily.slice(0, 20).map(q => ({
+    name: q.name || q.id || 'Missão', progress: Number(q.progress) || 0,
+    goal: Number(q.goal) || 0, reward: Number(q.reward) || 0,
+    exp: Number(q.exp) || 0, claimed: Boolean(q.claimed)
+  })) : [];
   return {
     profile: {
       level: Number(u.level) || 1, exp: Number(u.exp) || 0, prestige: Number(u.prestige) || 0,
       className: u.classe || 'Aventureiro', clan: u.clan || null, house: u.house || null,
       hp: Number(u.hp) || 0, maxHp: Number(u.maxHp) || 100, mana: Number(u.mana) || 0,
       maxMana: Number(u.maxMana) || 50, stamina: Number(u.stamina) || 0,
-      maxStamina: Number(u.maxStamina) || 100, power: Number(u.power) || 0
+      maxStamina: Number(u.maxStamina) || 100, power: Number(u.power) || 0,
+      strength: Number(u.strength) || 0, defense: Number(u.defense) || 0,
+      agility: Number(u.agility) || 0, intelligence: Number(u.intelligence) || 0,
+      luck: Number(u.luck) || 0, job: u.job || null
     },
     economy: { wallet: Number(u.wallet) || 0, bank: Number(u.bank) || 0 },
-    inventory, materials,
-    skills: Object.entries(u.skills || {}).map(([name,skill]) => ({ name, level: Number(skill?.level) || 0 })),
-    pets: (u.pets || []).map(p => ({ name: p.name || p.type || 'Companheiro', level: Number(p.level) || 1 })).slice(0, 12),
-    stats: { battlesWon: Number(u.battlesWon) || 0, battlesLost: Number(u.battlesLost) || 0, totalMine: Number(u.totalMine) || 0, totalFish: Number(u.totalFish) || 0, totalExplore: Number(u.totalExplore) || 0 }
+    inventory: entries(u.inventory), items: entries(u.items),
+    materials: entries(u.materials), tools: entries(u.tools),
+    skills: Object.entries(u.skills || {}).map(([name, skill]) => ({
+      name, level: Number(typeof skill === 'object' ? skill.level : skill) || 0,
+      exp: Number(skill?.exp) || 0
+    })),
+    properties: entries(u.properties, 'level'),
+    pets, quests,
+    stats: {
+      totalWork: Number(u.totalWork) || 0, totalMine: Number(u.totalMine) || 0,
+      totalFish: Number(u.totalFish) || 0, totalHunt: Number(u.totalHunt) || 0,
+      totalExplore: Number(u.totalExplore) || 0, totalCrime: Number(u.totalCrime) || 0,
+      battlesWon: Number(u.battlesWon) || 0, battlesLost: Number(u.battlesLost) || 0
+    }
   };
 }
+
 export { createLink, publicState };
 export default { createLink, publicState };
