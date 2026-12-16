@@ -256,6 +256,18 @@ test('portal binds one player to an active group and persists RPG actions', asyn
   const walletAfterLegacyStreak = db.getEcoUser(db.loadEconomy(), userId).wallet;
   assert.equal(walletAfterLegacyStreak, walletBeforeLegacyStreak);
 
+  // Recompensa de sequência pode ser resgatada mesmo sem missão diária pendente.
+  const readyStreakEconomy = db.loadEconomy();
+  const readyStreakPlayer = db.getEcoUser(readyStreakEconomy, userId);
+  readyStreakPlayer.streak = { current: 7, rewards: [] };
+  db.saveEconomy(readyStreakEconomy);
+  assert.equal(portal.publicState(token).profile.streakRewardsAvailable, true);
+  assert.equal(portal.publicState(token).profile.streakDays, 7);
+  const streakOnlyClaim = portal.performAction(token, 'claim_quests', '');
+  assert.equal(streakOnlyClaim.success, true);
+  assert.match(streakOnlyClaim.message, /10\\.000 moedas de streak/);
+  assert.equal(portal.publicState(token).profile.streakRewardsAvailable, false);
+
   const clanCreate = portal.performAction(token, 'create_clan', 'Os Guardiões');
   assert.equal(clanCreate.success, true);
   const createdClan = portal.publicState(token).clanInfo;
