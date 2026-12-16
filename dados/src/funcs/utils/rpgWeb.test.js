@@ -265,7 +265,7 @@ test('portal binds one player to an active group and persists RPG actions', asyn
   assert.equal(portal.publicState(token).profile.streakDays, 7);
   const streakOnlyClaim = portal.performAction(token, 'claim_quests', '');
   assert.equal(streakOnlyClaim.success, true);
-  assert.match(streakOnlyClaim.message, /10\\.000 moedas de streak/);
+  assert.match(streakOnlyClaim.message, /10\.000 moedas de streak/);
   assert.equal(portal.publicState(token).profile.streakRewardsAvailable, false);
 
   const clanCreate = portal.performAction(token, 'create_clan', 'Os Guardiões');
