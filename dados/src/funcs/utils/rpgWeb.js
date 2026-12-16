@@ -89,6 +89,22 @@ function publicState(token) {
     hunger: Number(p.hunger) || 0, mood: Number(p.mood) || 0,
     wins: Number(p.wins) || 0, losses: Number(p.losses) || 0
   }));
+  const farmData = u.farm && typeof u.farm === 'object' ? u.farm : {};
+  const farm = {
+    maxPlots: Math.max(0, Number(farmData.maxPlots) || 4),
+    plots: (Array.isArray(farmData.plots) ? farmData.plots : []).slice(0, 20).map(plot => ({
+      seed: String(plot?.seed || 'semente').slice(0, 60),
+      plantedAt: Number(plot?.plantedAt) || 0,
+      readyAt: Number(plot?.readyAt) || 0,
+      ready: Number(plot?.readyAt) > 0 && Number(plot.readyAt) <= Date.now()
+    }))
+  };
+  const cookedFood = entries(u.cookedFood);
+  const cooldowns = Object.entries(u.cooldowns || {}).map(([name, until]) => ({
+    name: String(name).slice(0, 40),
+    until: Number(until) || 0,
+    remainingMs: Math.max(0, (Number(until) || 0) - Date.now())
+  })).filter(item => item.remainingMs > 0).slice(0, 30);
   const stats = u.stats && typeof u.stats === 'object' ? u.stats : {};
   const quests = Array.isArray(u.quests?.daily) ? u.quests.daily.slice(0, 20).map(q => ({
     name: q.name || q.id || 'Missão', progress: Number(q.progress) || 0,
@@ -117,6 +133,13 @@ function publicState(token) {
       exp: Number(skill?.exp) || 0
     })),
     properties: entries(u.properties, 'level'),
+    farm, cookedFood, cooldowns,
+    challenges: [u.challenge, u.weeklyChallenge, u.monthlyChallenge].filter(Boolean).slice(0, 3).map(challenge => ({
+      name: String(challenge.name || challenge.title || challenge.type || 'Desafio').slice(0, 80),
+      progress: Number(challenge.progress) || 0,
+      goal: Number(challenge.goal ?? challenge.target) || 0,
+      completed: Boolean(challenge.completed || challenge.claimed)
+    })),
     pets, quests,
     stats: {
       totalWork: Number(stats.totalWork ?? u.totalWork) || 0, totalMine: Number(stats.totalMine ?? u.totalMine) || 0,
