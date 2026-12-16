@@ -645,7 +645,7 @@ function performAction(token, action, key, quantity = 1) {
     const streakRewards = [{days:7,amount:10000},{days:15,amount:25000},{days:30,amount:100000},{days:60,amount:500000}];
     let streakTotal = 0;
     for (const reward of streakRewards) {
-      if ((Number(me.streak.current ?? me.streak.count) || 0) >= reward.days && !me.streak.rewards.includes(reward.days)) {
+      if ((Number(me.streak.current) || 0) >= reward.days && !me.streak.rewards.includes(reward.days)) {
         me.wallet += reward.amount;
         me.streak.rewards.push(reward.days);
         streakTotal += reward.amount;
