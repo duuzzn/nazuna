@@ -17,7 +17,7 @@ export function createRpgHttpHandler({ rpgWeb, rpgPagePath, readPage = (file) =>
       res.end(JSON.stringify(data));
     };
 
-    const page = url.pathname.match(/^\\/rpg\\/([A-Za-z0-9_.-]{20,2048})\\/?$/);
+    const page = url.pathname.match(/^\/rpg\/([A-Za-z0-9_.-]{20,2048})\/?$/);
     if (req.method === 'GET' && page) {
       const html = await readPage(rpgPagePath);
       res.writeHead(200, {
@@ -30,14 +30,14 @@ export function createRpgHttpHandler({ rpgWeb, rpgPagePath, readPage = (file) =>
       return true;
     }
 
-    const api = url.pathname.match(/^\\/api\\/rpg\\/([A-Za-z0-9_.-]{20,2048})\\/?$/);
+    const api = url.pathname.match(/^\/api\/rpg\/([A-Za-z0-9_.-]{20,2048})\/?$/);
     if (req.method === 'GET' && api) {
       const state = rpgWeb.publicState(api[1]);
       json(state ? 200 : 401, state || { error: 'Link inválido ou expirado.' });
       return true;
     }
 
-    const actionRoute = url.pathname.match(/^\\/api\\/rpg\\/([A-Za-z0-9_.-]{20,2048})\\/action\\/?$/);
+    const actionRoute = url.pathname.match(/^\/api\/rpg\/([A-Za-z0-9_.-]{20,2048})\/action\/?$/);
     if (req.method !== 'POST' || !actionRoute) return false;
 
     const origin = req.headers.origin;
