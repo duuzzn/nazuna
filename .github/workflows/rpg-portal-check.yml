@@ -7,6 +7,7 @@ on:
     paths:
       - 'dados/src/assets/htmls/rpg.html'
       - 'dados/src/funcs/utils/rpgWeb.js'
+      - 'dados/src/funcs/utils/rpgHttp.js'
       - 'dados/src/funcs/utils/rpgWeb.test.js'
       - 'dados/src/connect.js'
       - 'dados/src/index.js'
@@ -29,6 +30,7 @@ jobs:
       - name: Check JavaScript modules
         run: |
           node --check dados/src/funcs/utils/rpgWeb.js
+          node --check dados/src/funcs/utils/rpgHttp.js
           node --check dados/src/connect.js
           node --check dados/src/index.js
       - name: Run isolated RPG portal integration test
