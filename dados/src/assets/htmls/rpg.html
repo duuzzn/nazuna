@@ -4,7 +4,7 @@
 :root{color-scheme:dark;--bg:#0b0e15;--panel:#171d2a;--line:#ffffff18;--gold:#e8bd72;--muted:#a6afc2;--blue:#83b9ff;--green:#7dd6a0}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#39415a 0,#171d2b 38%,var(--bg) 78%);color:#f7f2e9;font:15px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;padding:18px 14px calc(30px + env(safe-area-inset-bottom))}
 main{width:min(100%,900px);margin:auto}.hero{text-align:center;padding:16px 0 20px}.crest{font-size:34px;filter:drop-shadow(0 0 16px #e8bd7266)}h1{font-size:clamp(26px,7vw,38px);letter-spacing:.08em;color:var(--gold);margin:4px 0}.sub{color:var(--muted);margin:0}
-.panel{background:linear-gradient(145deg,#202a3cdd,#131925ee);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 12px 34px #0004}
+.class-card{position:relative;overflow:hidden;min-height:190px;border:1px solid #ffffff25;border-radius:18px;padding:18px;background:radial-gradient(circle at 78% 45%,var(--class-glow),transparent 38%),linear-gradient(120deg,#202a3c,#111722)}.class-card:after{content:'';position:absolute;width:180px;height:180px;border:1px solid #ffffff22;border-radius:50%;right:-35px;top:5px;box-shadow:0 0 0 18px #ffffff08,0 0 0 38px #ffffff05}.class-art{position:absolute;right:20px;top:18px;width:125px;height:145px;display:grid;place-items:center;font-size:76px;filter:drop-shadow(0 8px 18px var(--class-glow));z-index:1}.class-card .class-copy{position:relative;z-index:2;max-width:65%}.class-tag{font-size:11px;letter-spacing:.16em;color:var(--class-accent);font-weight:800}.class-name{font-size:clamp(25px,6vw,36px);font-weight:850;line-height:1.05;margin:8px 0;color:#fff}.class-sub{color:#c2c9d6;font-size:13px}.panel{background:linear-gradient(145deg,#202a3cdd,#131925ee);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 12px 34px #0004}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px}.muted{color:var(--muted)}.level{font-size:14px;color:var(--gold)}.big{font-size:27px;font-weight:750}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{background:#ffffff08;border:1px solid var(--line);border-radius:13px;padding:12px}.stat small{display:block;color:var(--muted);margin-bottom:5px}.bar{height:9px;background:#ffffff14;border-radius:20px;overflow:hidden;margin-top:7px}.bar i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#b17b3e,var(--gold));width:0;transition:width .7s}.bar.hp i{background:linear-gradient(90deg,#a83c4e,#ff7e87)}.bar.mp i{background:linear-gradient(90deg,#3978c5,#83b9ff)}.bar.st i{background:linear-gradient(90deg,#33875a,#7dd6a0)}
 .tabs{display:flex;gap:8px;overflow:auto;padding:3px 0 8px}.tab{white-space:nowrap;border:1px solid var(--line);background:#ffffff0a;color:#ddd;border-radius:999px;padding:9px 13px}.tab.active{border-color:#e8bd72aa;color:var(--gold);background:#e8bd7218}
 .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.item{background:#ffffff08;border:1px solid var(--line);padding:11px;border-radius:11px;display:flex;justify-content:space-between;align-items:center;gap:8px}.item small{display:block;color:var(--muted);font-size:12px;margin-top:4px}.empty{color:var(--muted);text-align:center;padding:20px}.section-title{color:var(--gold);margin:0 0 12px;font-size:17px}.footer{text-align:center;color:#788398;font-size:12px;padding:16px}
@@ -20,31 +20,143 @@ const pct=(v,m)=>Math.max(0,Math.min(100,(Number(v)||0)/(Number(m)||1)*100));
 const fmt=v=>Number(v||0).toLocaleString('pt-BR');
 function rows(items){return items.length?'<div class="list">'+items.map(x=>'<div class="item"><div>'+esc(x.name)+(x.sub?'<small>'+esc(x.sub)+'</small>':'')+'</div><b>'+esc(x.value)+'</b></div>').join('')+'</div>':'<div class="empty">Nenhum registro encontrado nesta seção.</div>'}
 async function load(){const r=await fetch('/api/rpg/'+encodeURIComponent(token),{cache:'no-store'});const j=await r.json();if(!r.ok)throw Error(j.error||'Não foi possível carregar seu personagem.');data=j;render()}
-function render(){const p=data.profile,e=data.economy,app=document.getElementById('app');
+
+async function runAction(action,key){
+  const box=document.getElementById('content');
+  const buttons=box.querySelectorAll('[data-action]');
+  buttons.forEach(b=>b.disabled=true);
+  try{
+    const r=await fetch('/api/rpg/'+encodeURIComponent(token)+'/action',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,key})});
+    const j=await r.json();
+    if(!r.ok) throw Error(j.error||'Ação não concluída.');
+    data=j.state;render();
+    const note=document.createElement('div');note.className='panel';note.textContent='✅ '+j.message;
+    document.getElementById('content').prepend(note);
+  }catch(e){
+    alert(e.message);
+    buttons.forEach(b=>b.disabled=false);
+  }
+}
+
+function classArt(name){
+ const n=String(name||'').toLowerCase();
+ let c={accent:'#e8bd72',glow:'#bd8e3c66',title:'JORNADA DO AVENTUREIRO',desc:'Sua história ainda está sendo escrita',kind:'sword'};
+ if(/mago|feitice|brux|arcano/.test(n))c={accent:'#c4a4ff',glow:'#8557db77',title:'ARTE ARCANA',desc:'Conhecimento, magia e poder místico',kind:'staff'};
+ else if(/arque|caçador|cacador|ranger/.test(n))c={accent:'#9edb9c',glow:'#4b9c5a77',title:'MESTRE DAS FLECHAS',desc:'Precisão, agilidade e conexão com a natureza',kind:'bow'};
+ else if(/assass|ninja|ladino|sombra/.test(n))c={accent:'#a7b2d5',glow:'#59658f88',title:'LÂMINA DAS SOMBRAS',desc:'Silêncio, velocidade e ataques certeiros',kind:'dagger'};
+ else if(/paladino|cavaleiro|guardião|guardiao/.test(n))c={accent:'#f0d18a',glow:'#bd8e3c88',title:'GUARDIÃO DA LUZ',desc:'Honra, resistência e proteção',kind:'shield'};
+ else if(/clérigo|clerigo|sacerdote|curandeiro/.test(n))c={accent:'#9ce6df',glow:'#43a99c88',title:'BENÇÃO SAGRADA',desc:'Cura, equilíbrio e energia divina',kind:'holy'};
+ else if(/guerreiro|lutador|berserker/.test(n))c={accent:'#ff9d83',glow:'#bd4b3d88',title:'FORÇA DE COMBATE',desc:'Coragem, força e domínio das armas',kind:'sword'};
+ const weapon=c.kind==='staff'?'<path d="M104 35 L75 151" stroke="#d9c8ff" stroke-width="6" stroke-linecap="round"/><circle cx="108" cy="28" r="13" fill="#c4a4ff" stroke="#f0e5ff" stroke-width="3"/><path d="M108 7 V1 M126 28 H133 M94 15 L89 9" stroke="#fff" stroke-width="2"/>':c.kind==='bow'?'<path d="M113 43 Q158 92 113 143" fill="none" stroke="#d8edc8" stroke-width="5"/><path d="M113 43 L113 143 M91 93 L150 93" stroke="#e8e2c9" stroke-width="2"/><path d="M145 87 L154 93 L145 99" fill="none" stroke="#e8e2c9" stroke-width="2"/>':c.kind==='dagger'?'<path d="M118 58 L148 18 L137 75 L125 83 Z" fill="#d7deed" stroke="#fff" stroke-width="2"/><path d="M125 80 L139 91 L130 101 L116 88 Z" fill="#8b99b8"/>':c.kind==='shield'?'<path d="M126 54 L155 64 L151 111 Q141 131 126 139 Q111 131 101 111 L97 64 Z" fill="#d5b66e" stroke="#fff0bd" stroke-width="3"/><path d="M126 69 V121 M108 94 H144" stroke="#fff0bd" stroke-width="4"/>':c.kind==='holy'?'<path d="M125 33 V132 M105 64 H145" stroke="#e0fffb" stroke-width="8" stroke-linecap="round"/><circle cx="125" cy="33" r="18" fill="none" stroke="#e0fffb" stroke-width="3"/><path d="M125 4 V12 M96 33 H104 M146 33 H154" stroke="#fff" stroke-width="3"/>':'<path d="M116 37 L150 145" stroke="#d9e0eb" stroke-width="7" stroke-linecap="round"/><path d="M104 65 L128 57 L136 71 L112 79 Z" fill="#c79a62" stroke="#ffe0a8" stroke-width="2"/>';
+ const svg='<svg viewBox="0 0 180 190" width="150" height="160" aria-hidden="true"><defs><linearGradient id="armor" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+c.accent+'"/><stop offset="1" stop-color="#30394c"/></linearGradient></defs><circle cx="91" cy="92" r="76" fill="'+c.accent+'" opacity=".09"/><circle cx="91" cy="92" r="61" fill="none" stroke="'+c.accent+'" opacity=".2"/><path d="M53 172 Q57 127 68 108 L70 83 Q91 68 111 83 L115 108 Q129 129 132 172 Z" fill="url(#armor)" stroke="'+c.accent+'" stroke-width="3"/><path d="M68 87 Q91 57 113 87 L124 122 L108 115 L91 131 L73 115 L58 122 Z" fill="#252c3c" stroke="'+c.accent+'" stroke-width="3"/><path d="M69 83 Q91 38 113 83 L109 99 Q91 87 73 99 Z" fill="#343b50" stroke="'+c.accent+'" stroke-width="3"/><ellipse cx="91" cy="83" rx="17" ry="21" fill="#d8b69a"/><path d="M75 81 Q91 57 107 81 L105 68 Q91 53 77 68 Z" fill="#242938"/><path d="M81 86 H87 M96 86 H102" stroke="#303344" stroke-width="2.5" stroke-linecap="round"/><path d="M82 105 L91 116 L101 105" fill="none" stroke="'+c.accent+'" stroke-width="3"/><path d="M70 112 L49 151 M112 112 L132 151" stroke="#b8a18a" stroke-width="10" stroke-linecap="round"/>'+weapon+'<path d="M57 172 H125" stroke="'+c.accent+'" stroke-width="4" stroke-linecap="round"/></svg>';
+ const details={
+  guerreiro:{name:'Guerreiro',skill:'Fúria',effect:'+30% de dano em duelos'},
+  mago:{name:'Mago',skill:'Arcano',effect:'+25% de ganho em mineração mágica'},
+  arqueiro:{name:'Arqueiro',skill:'Precisão',effect:'+20% de chance de crítico'},
+  curandeiro:{name:'Clérigo',skill:'Cura',effect:'Recupera 20% do HP após batalhas'},
+  ladino:{name:'Assassino',skill:'Sombra',effect:'+15% de ganho em crimes'},
+  paladino:{name:'Paladino',skill:'Proteção',effect:'Reduz em 20% o dano recebido'}
+ };
+ const info=details[n]||{name:String(name||'Aventureiro'),skill:'Jornada',effect:'Sua aventura está começando'};
+ return {...c,svg,className:info.name,skill:info.skill,effect:info.effect};
+}
+function render(){const p=data.profile,e=data.economy,app=document.getElementById('app'),art=classArt(p.className);
 app.innerHTML=`
-<section class="panel"><div class="row"><div><div class="level">AVENTUREIRO • NÍVEL ${p.level}</div><div class="big">${esc(p.className)}</div><div class="muted">Prestígio ${p.prestige} • ${esc(p.clan||'Sem clã')}</div></div><div style="font-size:42px">🛡️</div></div>
-<div class="grid" style="margin-top:16px"><div class="stat"><small>❤️ Vida • ${p.hp}/${p.maxHp}</small><div class="bar hp"><i style="width:${pct(p.hp,p.maxHp)}%"></i></div></div><div class="stat"><small>💧 Mana • ${p.mana}/${p.maxMana}</small><div class="bar mp"><i style="width:${pct(p.mana,p.maxMana)}%"></i></div></div><div class="stat"><small>⚡ Energia • ${p.stamina}/${p.maxStamina}</small><div class="bar st"><i style="width:${pct(p.stamina,p.maxStamina)}%"></i></div></div><div class="stat"><small>⚔️ Poder</small><div class="big">${fmt(p.power)}</div></div></div></section>
+<section class="class-card" style="--class-accent:${art.accent};--class-glow:${art.glow}"><div class="class-copy"><div class="class-tag">${art.title}</div><div class="level">AVENTUREIRO • NÍVEL ${p.level}</div><div class="class-name">${esc(art.className)}</div><div class="class-sub">${art.desc}</div><div class="class-sub" style="margin-top:8px;color:var(--class-accent)"><b>Habilidade: ${art.skill}</b> — ${art.effect}</div><div class="class-sub" style="margin-top:8px;color:#a6afc2">🔒 Perfil pessoal • vinculado à sua conta</div><div class="muted" style="margin-top:12px">Prestígio ${p.prestige} • ${esc(p.clan||"Sem clã")}</div></div><div class="class-art" role="img" aria-label="Ilustração da classe ${esc(p.className)}">${art.svg}</div></section>
 <section class="panel"><div class="grid"><div class="stat"><small>🪙 Carteira</small><div class="big">${fmt(e.wallet)}</div></div><div class="stat"><small>🏦 Banco</small><div class="big">${fmt(e.bank)}</div></div></div></section>
-<nav class="tabs">${[['perfil','👤 Perfil'],['inventario','🎒 Inventário'],['materiais','⛏️ Materiais'],['ingredientes','🥕 Ingredientes'],['ferramentas','🧰 Ferramentas'],['habilidades','✨ Habilidades'],['pets','🐾 Pets'],['missoes','📜 Missões'],['fazenda','🌱 Fazenda'],['comida','🍳 Comida'],['sementes','🌾 Sementes'],['receitas','📖 Receitas'],['atividades','⏳ Atividades'],['propriedades','🏡 Propriedades'],['historico','🏆 Histórico']].map(([id,label])=>'<button class="tab '+(tab===id?'active':'')+'" data-tab="'+id+'">'+label+'</button>').join('')}</nav>
+<nav class="tabs">${[['perfil','👤 Perfil'],['cla','🏰 Clã'],['inventario','🎒 Inventário'],['materiais','⛏️ Materiais'],['ingredientes','🥕 Ingredientes'],['ferramentas','🧰 Ferramentas'],['habilidades','✨ Habilidades'],['pets','🐾 Pets'],['missoes','📜 Missões'],['fazenda','🌱 Fazenda'],['comida','🍳 Comida'],['sementes','🌾 Sementes'],['receitas','📖 Receitas'],['forja','⚒️ Forja'],['loja','🛒 Loja'],['atividades','⏳ Atividades'],['aventuras','⚔️ Aventuras'],['propriedades','🏡 Propriedades'],['historico','🏆 Histórico']].map(([id,label])=>'<button class="tab '+(tab===id?'active':'')+'" data-tab="'+id+'">'+label+'</button>').join('')}</nav>
 <section class="panel" id="content"></section>`;
 app.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.tab;render()}));
 const box=document.getElementById('content');let title='',items=[];
-if(tab==='perfil'){title='Atributos do aventureiro';items=[['Classe',p.className],['Clã',p.clan||'Nenhum'],['Moradia',p.house||'Nenhuma'],['Trabalho',p.job||'Nenhum'],['Experiência',fmt(p.exp)],['Força',fmt(p.strength)],['Defesa',fmt(p.defense)],['Agilidade',fmt(p.agility)],['Inteligência',fmt(p.intelligence)],['Sorte',fmt(p.luck)]]}
+if(tab==='perfil'){title='Atributos do aventureiro';items=[['Nível global',p.globalLevel],['Patente',p.patent],['XP global',fmt(p.globalXp)+' / '+fmt(p.globalNextLevelXp)],['Classe',p.className],['Clã',p.clan||'Nenhum'],['Moradia',p.house||'Nenhuma'],['Trabalho',p.job||'Nenhum'],['EXP RPG',fmt(p.exp)],['Força',fmt(p.strength)],['Defesa',fmt(p.defense)],['Bônus de ataque','+'+fmt(p.attackBonus||0)],['Bônus de defesa','+'+fmt(p.defenseBonus||0)],['Agilidade',fmt(p.agility)],['Inteligência',fmt(p.intelligence)],['Sorte',fmt(p.luck)]]}
+if(tab==='perfil'){
+  box.innerHTML+='<h3 class="section-title" style="margin-top:18px">⚔️ Escolha sua classe</h3><p class="muted">'+(p.className==='Aventureiro'?'Sua primeira classe é grátis.':'Trocar de classe custa 50.000 moedas.')+'</p><div class="list">'+data.classCatalog.map(c=>'<div class="panel"><strong>'+c.emoji+' '+esc(c.name)+(c.selected?' • Atual':'')+'</strong><p class="muted">ATK +'+fmt(c.bonus.attack||0)+' • DEF +'+fmt(c.bonus.defense||0)+(c.bonus.speed?' • AGI +'+fmt(c.bonus.speed):'')+(c.bonus.mana?' • MANA +'+fmt(c.bonus.mana):'')+(c.bonus.luck?' • SORTE +'+fmt(c.bonus.luck):'')+'</p><p class="muted">'+esc(c.skill)+': '+esc(c.skillDesc)+'</p>'+(c.selected?'<span class="level">Classe selecionada</span>':'<button class="tab" data-action="set_class" data-key="'+esc(c.id)+'">Escolher '+esc(c.name)+'</button>')+'</div>').join('')+'</div>';
+}
+if(tab==='cla'){title='Seu clã';items=data.clanInfo?[{name:data.clanInfo.name,value:data.clanInfo.isLeader?'👑 Líder':'👥 Membro',sub:data.clanInfo.members+' integrantes • ID '+data.clanInfo.id}]:[{name:'Sem clã',value:'Você ainda não pertence a um clã.'}]}
 if(tab==='inventario'){title='Inventário';items=[...data.inventory,...data.items].map(x=>({name:x.name,value:'× '+fmt(x.qty),sub:x.details?.type||''}))}
 if(tab==='materiais'){title='Materiais';items=data.materials.map(x=>({name:x.name,value:'× '+fmt(x.qty)}))}
 if(tab==='ingredientes'){title='Ingredientes para cozinha e plantação';items=data.ingredients.map(x=>({name:x.name,value:'× '+fmt(x.qty)}))}
 if(tab==='ferramentas'){title='Ferramentas';items=data.tools.map(x=>({name:x.name,value:'× '+fmt(x.qty),sub:x.details?.durability?'Durabilidade '+x.details.durability:''}))}
 if(tab==='habilidades'){title='Habilidades';items=data.skills.map(x=>({name:x.name,value:'Nível '+x.level,sub:'EXP '+fmt(x.exp)}))}
 if(tab==='pets'){title='Seus pets';items=data.pets.map(x=>({name:x.emoji+' '+x.name,value:'Nível '+x.level,sub:'❤️ '+x.hp+'/'+x.maxHp+' • ⚔️ '+x.attack+' • 🛡️ '+x.defense+' • '+esc(x.element)}))}
-if(tab==='missoes'){title='Missões diárias';items=data.quests.map(x=>({name:x.name,value:(x.claimed?'Resgatada':' '+x.progress+'/'+x.goal),sub:'Recompensa '+fmt(x.reward)+' moedas • '+fmt(x.exp)+' EXP'}))}
+if(tab==='aventuras'){
+  box.innerHTML+='<h3 class="section-title" style="margin-top:18px">🗺️ Masmorras solo</h3><div class="list">'+data.adventures.dungeons.map(d=>'<div class="panel"><strong>'+d.emoji+' '+esc(d.name)+'</strong><p class="muted">Dificuldade '+d.difficulty+' • '+fmt(d.rewardMin)+'–'+fmt(d.rewardMax)+' moedas • '+fmt(d.exp)+' EXP</p><button class="tab" data-action="dungeon_solo" data-key="'+esc(d.id)+'">Entrar na masmorra</button></div>').join('')+'</div>';
+  box.innerHTML+='<h3 class="section-title" style="margin-top:18px">🏟️ Arena</h3><div class="list">'+data.adventures.arenas.map(a=>'<div class="panel"><strong>🏆 Arena '+esc(a.name)+'</strong><p class="muted">Nível '+a.minLevel+'+ • '+a.enemies+' inimigos • '+fmt(a.rewardMin)+'–'+fmt(a.rewardMax)+' moedas</p><button class="tab" data-action="arena_fight" data-key="'+esc(a.id)+'">Entrar na arena</button></div>').join('')+'</div>';
+  box.innerHTML+='<h3 class="section-title" style="margin-top:18px">👹 Chefes lendários</h3><div class="list">'+data.adventures.bosses.map(b=>'<div class="panel"><strong>'+b.emoji+' '+esc(b.name)+'</strong><p class="muted">❤️ '+fmt(b.hp)+' HP • ⚔️ '+fmt(b.attack)+' ATK • 🛡️ '+fmt(b.defense)+' DEF</p><p class="muted">Vitória: '+fmt(b.reward)+' moedas e '+fmt(b.exp)+' EXP</p><button class="tab" data-action="boss_fight" data-key="'+esc(b.id)+'">Desafiar chefe</button></div>').join('')+'</div>';
+  box.innerHTML+='<h3 class="section-title" style="margin-top:18px">🤝 Masmorras em grupo</h3><p class="muted">As parties são separadas por grupo do WhatsApp. Cada jogador entra usando seu próprio link.</p><div class="list">'+data.groupDungeons.catalog.filter(d=>d.unlocked).map(d=>'<div class="panel"><strong>'+d.emoji+' '+esc(d.name)+'</strong><p class="muted">Nível '+d.level+'+ • '+d.players+' jogadores • '+fmt(d.reward)+' moedas • '+fmt(d.xp)+' EXP • Chefe: '+esc(d.boss)+'</p><button class="tab" data-action="party_create" data-key="'+esc(d.id)+'">Criar party</button></div>').join('')+'</div>';
+  if(data.groupDungeons.parties.length){
+    box.innerHTML+='<h3 class="section-title" style="margin-top:18px">Parties aguardando</h3><div class="list">'+data.groupDungeons.parties.map(p=>'<div class="panel"><strong>'+p.emoji+' '+esc(p.name)+'</strong><p class="muted">ID '+esc(p.id)+' • '+p.members+'/'+p.maxMembers+' jogadores'+(p.isLeader?' • Você é líder':'')+'</p>'+(p.mine?'<button class="tab" data-action="party_leave">Sair / encerrar party</button>'+(p.isLeader&&p.members>=2?'<button class="tab" data-action="party_start">⚔️ Iniciar masmorra</button>':''):'<button class="tab" data-action="party_join" data-key="'+esc(p.id)+'">Entrar na party</button>')+'</div>').join('')+'</div>';
+  } else {
+    box.innerHTML+='<p class="muted">Nenhuma party aguardando neste grupo. Crie uma para chamar seus amigos.</p>';
+  }
+}
+if(tab==='propriedades'){
+  box.innerHTML+='<div class="list">'+data.properties.filter(x=>!x.owned).map(x=>'<button class="tab" data-action="buy_property" data-key="'+esc(x.key)+'">🏠 Comprar '+esc(x.name)+' • '+fmt(x.price)+' moedas</button>').join('')+'</div>';
+  if(data.properties.some(x=>x.owned))box.innerHTML+='<button class="tab" data-action="collect_property">📦 Coletar renda e materiais</button>';
+}
+if(tab==='missoes'){title='Missões diárias';items=data.quests.map(x=>({name:x.name,value:(x.claimed?'Resgatada':(x.progress>=x.goal?'Concluída • pronta para resgate':' '+x.progress+'/'+x.goal)),sub:'Recompensa '+fmt(x.reward)+' moedas • '+fmt(x.exp)+' EXP'}))}
 if(tab==='fazenda'){title='Sua fazenda';items=data.farm.plots.map((x,i)=>({name:'Terreno '+(i+1)+' • '+x.seed,value:x.ready?'Pronta para colher':'Em crescimento',sub:x.ready?'Pode colher agora':'Pronta em '+Math.max(0,Math.ceil((x.readyAt-Date.now())/60000))+' min'}));items.unshift({name:'Terrenos ocupados',value:data.farm.plots.length+'/'+data.farm.maxPlots})}
 if(tab==='comida'){title='Comidas preparadas';items=data.cookedFood.map(x=>({name:x.name,value:'× '+fmt(x.qty)}))}
 if(tab==='sementes'){title='Sementes disponíveis';items=data.seeds.map(x=>({name:x.name,value:fmt(x.cost)+' moedas',sub:'Crescimento: '+Math.ceil(x.growTime/60000)+' min • Colheita: '+x.yield.map(y=>y.name+' ×'+y.qty).join(', ')}))}
 if(tab==='receitas'){title='Livro de receitas';items=data.cookingRecipes.map(x=>({name:x.name,value:fmt(x.gold)+' moedas',sub:'Ingredientes: '+x.requires.map(y=>y.name+' ×'+y.qty).join(', ')+' • Energia +'+x.energy+' • Venda '+fmt(x.sellPrice)}))}
+if(tab==='forja'){
+  title='Oficina de fabricação';
+  items=data.craftingRecipes.map(x=>({name:x.name,value:fmt(x.gold)+' moedas',sub:x.requires.map(r=>r.name+' ×'+r.qty).join(' • ')}));
+}
+if(tab==='loja'){
+  title='Loja de itens';
+  items=data.shop.map(x=>({name:x.name,value:fmt(x.price)+' moedas',sub:x.type}));
+}
 if(tab==='atividades'){title='Atividades em espera';items=data.cooldowns.map(x=>({name:x.name,value:Math.ceil(x.remainingMs/60000)+' min',sub:'Disponível em '+new Date(x.until).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}));if(!items.length)items=[{name:'Tudo liberado',value:'Pode jogar agora'}]}
-if(tab==='propriedades'){title='Propriedades';items=data.properties.map(x=>({name:x.name,value:'Nível '+fmt(x.level)}))}
+if(tab==='atividades')box.innerHTML+='<h3 class="section-title" style="margin-top:18px">🕵️ Crime</h3><p class="muted">Tente lucrar com um crime. Há 18% de chance de sucesso e, se for pego, você paga uma multa. Intervalo de 30 minutos.</p><button class="tab" data-action="crime">Tentar crime</button>';
+if(tab==='aventuras'){title='Masmorras e chefes';items=[{name:'Masmorras solo',value:data.adventures.dungeons.length+' desbloqueadas',sub:'Recompensas e EXP • intervalo de 2 horas'},{name:'Chefes lendários',value:data.adventures.bosses.length+' disponíveis',sub:'Batalhas individuais • intervalo de 4 horas'}]}
+if(tab==='propriedades'){title='Propriedades';items=data.properties.map(x=>({name:x.name,value:x.owned?'🏡 Sua propriedade':'💰 '+fmt(x.price)+' moedas',sub:'Manutenção '+fmt(x.upkeepPerDay)+'/dia • Renda '+fmt(x.incomeGoldPerDay)+'/dia'}))}
 if(tab==='historico'){title='Estatísticas';items=Object.entries(data.stats).map(([name,value])=>({name:name.replace(/[A-Z]/g,m=>' '+m.toLowerCase()),value:fmt(value)}))}
 box.innerHTML='<h2 class="section-title">'+title+'</h2>'+rows(items);
+if(tab==='cla'){
+  if(data.clanInfo)box.innerHTML+='<button class="tab" data-action="clan_leave">🚪 Sair do clã</button>';
+  else box.innerHTML+='<div class="panel"><p class="muted">Criar um clã custa 20.000 moedas. Convites enviados pelo WhatsApp podem ser aceitos aqui.</p><input id="clan-name" maxlength="24" minlength="3" placeholder="Nome do novo clã"><button class="tab" data-action="create_clan">🏰 Criar clã • 20.000 moedas</button></div>';
+  if(data.clanInvites.length)box.innerHTML+='<h3 class="section-title" style="margin-top:18px">📨 Convites pendentes</h3><div class="list">'+data.clanInvites.map(c=>'<div class="panel"><strong>'+esc(c.name)+'</strong><p class="muted">'+c.members+' membros</p><button class="tab" data-action="clan_accept" data-key="'+esc(c.id)+'">Aceitar convite</button><button class="tab" data-action="clan_decline" data-key="'+esc(c.id)+'">Recusar</button></div>').join('')+'</div>';
+}
+
+if(tab==='missoes'){
+  if(data.profile.streakDays)box.innerHTML+='<p class="muted">🔥 Sequência atual: '+fmt(data.profile.streakDays)+' dias</p>';
+  if(data.quests.some(x=>x.progress>=x.goal&&!x.claimed)||data.profile.streakRewardsAvailable)box.innerHTML+='<button class="tab" data-action="claim_quests">🎁 Resgatar recompensas disponíveis</button>';
+}
+if(tab==='pets'){
+  box.innerHTML+='<h3 class="section-title" style="margin-top:18px">Cuidar e treinar</h3>';
+  if(!data.pets.length) box.innerHTML+='<p class="empty">Você ainda não tem pets.</p>';
+  box.innerHTML+='<div class="list">'+data.pets.map((pet,i)=>'<div class="panel"><div class="row"><strong>'+esc(pet.emoji+' '+pet.name)+'</strong><span class="level">Nível '+pet.level+'</span></div><p class="muted">🍖 Fome '+pet.hunger+'/100 • 😊 Humor '+pet.mood+'/100</p><div class="bar"><i style="width:'+pct(pet.hunger,100)+'%"></i></div><p class="muted">❤️ '+pet.hp+'/'+pet.maxHp+' • ⚔️ '+pet.attack+' • 🛡️ '+pet.defense+'</p>'+(pet.equipment&&pet.equipment.length?'<p class="muted">Equipados: '+pet.equipment.map(x=>esc(x.name)+' ('+esc(x.slot)+')').join(' • ')+'</p>':'<p class="muted">Sem equipamentos.</p>')+'<div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="tab" data-action="feed_pet" data-key="'+(i+1)+'">🍖 Alimentar • 100 moedas</button><button class="tab" data-action="train_pet" data-key="'+(i+1)+'">💪 Treinar</button>'+(data.inventory||[]).filter(it=>Number(it.qty)>0&&data.shop.some(s=>s.key===it.name&&s.type==='pet_equipment')).slice(0,8).map(it=>'<button class="tab" data-action="equip_pet" data-key="'+(i+1)+':'+esc(it.name)+'">⚔️ Equipar '+esc(it.name)+'</button>').join('')+(pet.equipment||[]).map(it=>'<button class="tab" data-action="unequip_pet" data-key="'+(i+1)+':'+esc(it.slot)+'">↩️ Remover '+esc(it.name)+'</button>').join('')+'</div></div>').join('')+'</div>';
+}
+if(tab==='forja'){
+  box.innerHTML+='<h3 class="section-title" style="margin-top:18px">Fabricar</h3><div class="list">'+data.craftingRecipes.map(x=>'<button class="tab" data-action="craft" data-key="'+esc(x.key)+'">⚒️ '+esc(x.name)+' • '+fmt(x.gold)+' moedas</button>').join('')+'</div>';
+  box.innerHTML+='<h3 class="section-title" style="margin-top:18px">Desmontar itens</h3><p class="muted">Cada item rende 1 a 5 unidades de ferro, madeira, couro e cristal.</p><div class="list">'+(data.inventory.filter(x=>Number(x.qty)>0).map(x=>'<button class="tab" data-action="dismantle" data-key="'+esc(x.name)+'">🔨 Desmontar '+esc(x.name)+' ×'+fmt(x.qty)+'</button>').join('')||'<p class="muted">Nenhum item disponível para desmontar.</p>')+'</div>';
+}
+if(tab==='loja'){
+  box.innerHTML+='<h3 class="section-title" style="margin-top:18px">Comprar</h3><div class="list">'+data.shop.map(x=>'<button class="tab" data-action="buy" data-key="'+esc(x.key)+'">🛒 '+esc(x.name)+' • '+fmt(x.price)+' moedas</button>').join('')+'</div>';
+}
+if(tab==='inventario'){
+  const equipped=(data.equipment||[]).filter(x=>x.key);
+  box.innerHTML+='<h3 class="section-title" style="margin-top:18px">Equipamentos</h3><div class="list">'+(equipped.length?equipped.map(x=>'<div class="row"><span>'+esc(x.slot)+' • '+esc(x.name)+(x.slot==='weapon'?' +'+(x.enchantLevel||0):'')+'</span><button class="tab" data-action="unequip" data-key="'+esc(x.slot)+'">Desequipar</button></div>').join(''):'<p class="muted">Nenhum equipamento vestido.</p>')+'</div>';
+  const weapon=(data.equipment||[]).find(x=>x.slot==='weapon'&&x.key);
+  if(weapon)box.innerHTML+='<h3 class="section-title" style="margin-top:18px">Encantamento da arma</h3><p class="muted">'+esc(weapon.name)+' • Nível +'+(weapon.enchantLevel||0)+'/10 • Custo do próximo nível: '+fmt(((weapon.enchantLevel||0)+1)*5000)+' moedas e '+(((weapon.enchantLevel||0)+1)*3)+' cristais.</p><button class="tab" data-action="enchant">✨ Tentar encantamento</button>';
+  const wearable=(data.inventory||[]).filter(x=>data.shop.some(s=>s.key===x.name&&s.type==='equipment'));
+  if(wearable.length)box.innerHTML+='<h3 class="section-title" style="margin-top:18px">Equipar item</h3><div class="list">'+wearable.map(x=>'<button class="tab" data-action="equip" data-key="'+esc(x.name)+'">🛡️ Equipar '+esc(x.name)+'</button>').join('')+'</div>';
+  if(data.pickaxe)box.innerHTML+='<h3 class="section-title" style="margin-top:18px">Picareta • '+esc(data.pickaxe.tier)+' • '+data.pickaxe.durability+'/'+data.pickaxe.max+'</h3><button class="tab" data-action="repair">🔧 Reparar com kit</button>';
+}
+if(tab==='atividades'){
+  box.innerHTML+='<h3 class="section-title" style="margin-top:18px">Jogar agora</h3><div class="list"><button class="tab" data-action="fish">🎣 Pescar</button><button class="tab" data-action="mine">⛏️ Minerar</button><button class="tab" data-action="work">💼 Trabalhar</button><button class="tab" data-action="explore">🧭 Explorar</button><button class="tab" data-action="hunt">🏹 Caçar</button></div>';
+}
+if(tab==='fazenda'){
+  box.innerHTML+='<h3 class="section-title" style="margin-top:18px">Plantar sementes</h3><div class="list">'+data.seeds.map(x=>'<button class="tab" data-action="plant" data-key="'+esc(x.key)+'">🌱 '+esc(x.name)+' • '+fmt(x.cost)+' moedas</button>').join('')+'</div><button class="tab" style="margin-top:12px" data-action="harvest">🌾 Colher tudo que estiver pronto</button>';
+}
+if(tab==='receitas'){
+  box.innerHTML+='<h3 class="section-title" style="margin-top:18px">Preparar receita</h3><div class="list">'+data.cookingRecipes.map(x=>'<button class="tab" data-action="cook" data-key="'+esc(x.key)+'">🍳 Preparar '+esc(x.name)+'</button>').join('')+'</div>';
+}
+if(tab==='comida' && data.cookedFood.length){
+  box.innerHTML+='<h3 class="section-title" style="margin-top:18px">Usar comida</h3><div class="list">'+data.cookedFood.map(x=>'<button class="tab" data-action="eat" data-key="'+esc(x.key)+'">😋 Comer '+esc(x.name)+'</button><button class="tab" data-action="sell_food" data-key="'+esc(x.key)+'">💰 Vender 1 × '+esc(x.name)+'</button>').join('')+'</div>';
+}
+box.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>runAction(b.dataset.action,b.dataset.key||(b.dataset.action==='create_clan'?(document.getElementById('clan-name')?.value||''):''))));
 }
 load().catch(e=>document.getElementById('app').innerHTML='<section class="panel empty">⚠️ '+esc(e.message)+'<br><br>Gere um novo link pelo comando #rpglink no WhatsApp.</section>');
 </script></body></html>
