@@ -29,7 +29,14 @@ const chessPagePath = join(__dirname, 'assets', 'htmls', 'chess.html');
 const rpgPagePath = join(__dirname, 'assets', 'htmls', 'rpg.html');
 const handleRpgHttp = createRpgHttpHandler({ rpgWeb, rpgPagePath });
 const chessHttpServer = createServer(async (req, res) => {
-  if (await handleRpgHttp(req, res)) return;
+  try {
+    if (await handleRpgHttp(req, res)) return;
+  } catch (error) {
+    console.error('[RPG WEB] Erro ao processar rota:', error);
+    res.writeHead(500, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' });
+    res.end(JSON.stringify({ error: 'Erro interno no portal RPG.' }));
+    return;
+  }
   const url = new URL(req.url || '/', 'http://localhost');
   const json = (code, data) => {
     res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' });
