@@ -165,16 +165,14 @@ function publicState(token) {
 
 
 const DEFAULT_SEEDS = {
-  trigo:{name:'🌾 Trigo',cost:20,growTime:300000,yield:{trigo:3}},
-  cenoura:{name:'🥕 Cenoura',cost:15,growTime:240000,yield:{cenoura:2}},
-  batata:{name:'🥔 Batata',cost:15,growTime:240000,yield:{batata:2}},
-  tomate:{name:'🍅 Tomate',cost:18,growTime:360000,yield:{tomate:3}},
-  alface:{name:'🥬 Alface',cost:12,growTime:180000,yield:{alface:2}},
-  milho:{name:'🌽 Milho',cost:25,growTime:420000,yield:{milho:4}},
-  arroz:{name:'🌾 Arroz',cost:22,growTime:480000,yield:{arroz:4}},
-  cana:{name:'🌿 Cana-de-açúcar',cost:30,growTime:600000,yield:{acucar:5}},
-  galinha:{name:'🐔 Galinha',cost:35,growTime:900000,yield:{ovo:2}},
-  vaca:{name:'🐄 Vaca',cost:50,growTime:1200000,yield:{queijo:3}}
+  trigo:{name:'🌾 Trigo',cost:20,growTime:5*60*1000,yield:{trigo:3}},
+  cenoura:{name:'🥕 Cenoura',cost:15,growTime:4*60*1000,yield:{cenoura:2}},
+  batata:{name:'🥔 Batata',cost:15,growTime:4*60*1000,yield:{batata:2}},
+  tomate:{name:'🍅 Tomate',cost:18,growTime:6*60*1000,yield:{tomate:3}},
+  alface:{name:'🥬 Alface',cost:12,growTime:3*60*1000,yield:{alface:2}},
+  milho:{name:'🌽 Milho',cost:25,growTime:7*60*1000,yield:{milho:4}},
+  arroz:{name:'🌾 Arroz',cost:22,growTime:8*60*1000,yield:{arroz:4}},
+  cana:{name:'🌿 Cana-de-açúcar',cost:30,growTime:10*60*1000,yield:{acucar:5}}
 };
 const DEFAULT_RECIPES = {
   pao:{name:'🍞 Pão',requires:{trigo:3},gold:10,sellPrice:50,energy:10},
