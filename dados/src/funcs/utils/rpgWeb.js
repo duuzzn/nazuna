@@ -785,6 +785,34 @@ function performAction(token, action, key, quantity = 1) {
     me.inventory[foundItemId] = Number(me.inventory[foundItemId]) - 1;
     return ok((item.name || foundItemId) + ' equipado em ' + pet.name + ' (' + slot + ').');
   }
+  if (action === 'enchant') {
+    const weaponKey = me.equipment?.weapon;
+    if (!weaponKey) return fail('Você não tem uma arma equipada.');
+    const weapon = econ.shop?.[weaponKey];
+    if (!weapon || weapon.type !== 'equipment' || weapon.slot !== 'weapon') return fail('A arma equipada não foi encontrada na loja.');
+    me.enchantments = me.enchantments && typeof me.enchantments === 'object' ? me.enchantments : {};
+    const level = Math.max(0, Number(me.enchantments[weaponKey]) || 0);
+    if (level >= 10) return fail('Sua arma já está no encantamento máximo (+10).');
+    const cost = (level + 1) * 5000;
+    const crystals = (level + 1) * 3;
+    if (me.wallet < cost) return fail('Você precisa de ' + cost.toLocaleString('pt-BR') + ' moedas.');
+    if ((Number(me.materials?.cristal) || 0) < crystals) return fail('Você precisa de ' + crystals + ' cristais.');
+    me.wallet -= cost;
+    me.materials.cristal -= crystals;
+    const chance = Math.max(30, 90 - level * 6);
+    if (Math.random() * 100 < chance) {
+      me.enchantments[weaponKey] = level + 1;
+      recalcEquipmentBonuses(me, econ.shop);
+      return ok('Encantamento realizado! ' + weapon.name + ' +' + (level + 1) + ' • ATK +' + ((level + 1) * 5) + '.');
+    }
+    if (level >= 5 && Math.random() < 0.3) {
+      me.equipment.weapon = null;
+      delete me.enchantments[weaponKey];
+      recalcEquipmentBonuses(me, econ.shop);
+      return ok('Falha crítica! ' + weapon.name + ' foi destruída. Moedas e cristais foram consumidos.');
+    }
+    return ok('O encantamento falhou. A arma permaneceu intacta; moedas e cristais foram consumidos.');
+  }
   if (action === 'dismantle') {
     const itemKey = String(key || '').trim().toLowerCase();
     const foundItem = Object.keys(me.inventory || {}).find(id => id.toLowerCase() === itemKey && Number(me.inventory[id]) > 0);
