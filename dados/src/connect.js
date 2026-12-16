@@ -34,13 +34,13 @@ const chessHttpServer = createServer(async (req, res) => {
   };
   try {
     if (req.method === 'GET' && url.pathname === '/health') return json(200, { ok:true, service:'nazuna-chess' });
-    const rpgPage = url.pathname.match(/^\\/rpg\\/([A-Za-z0-9_.-]{20,2048})\\/?$/);
+    const rpgPage = url.pathname.match(/^\/rpg\/([A-Za-z0-9_.-]{20,2048})\/?$/);
     if (req.method === 'GET' && rpgPage) {
       const html = await fs.readFile(rpgPagePath, 'utf8');
       res.writeHead(200, { 'content-type':'text/html; charset=utf-8', 'cache-control':'no-store', 'x-content-type-options':'nosniff' });
       return res.end(html);
     }
-    const rpgApi = url.pathname.match(/^\\/api\\/rpg\\/([A-Za-z0-9_.-]{20,2048})\\/?$/);
+    const rpgApi = url.pathname.match(/^\/api\/rpg\/([A-Za-z0-9_.-]{20,2048})\/?$/);
     if (req.method === 'GET' && rpgApi) {
       const state = rpgWeb.publicState(rpgApi[1]);
       return state ? json(200, state) : json(401, { error:'Link inválido ou expirado.' });
