@@ -144,6 +144,25 @@ test('portal binds one player to an active group and persists RPG actions', asyn
   assert.equal(equipmentState.equipment.weapon, 'espada_ferro');
   assert.equal(equipmentState.inventory.espada_ferro, 0);
 
+  const dismantleEconomy = db.loadEconomy();
+  const dismantlePlayer = db.getEcoUser(dismantleEconomy, userId);
+  dismantlePlayer.inventory = { ...(dismantlePlayer.inventory || {}), item_teste: 1 };
+  dismantlePlayer.materials = {};
+  db.saveEconomy(dismantleEconomy);
+  const originalDismantleRandom = Math.random;
+  let dismantled;
+  try {
+    Math.random = () => 0;
+    dismantled = portal.performAction(token, 'dismantle', 'item_teste');
+  } finally {
+    Math.random = originalDismantleRandom;
+  }
+  assert.equal(dismantled.success, true);
+  const dismantleResult = db.getEcoUser(db.loadEconomy(), userId);
+  assert.equal(dismantleResult.inventory.item_teste, 0);
+  for (const material of ['ferro','madeira','couro','cristal']) assert.equal(dismantleResult.materials[material], 1);
+  assert.equal(portal.performAction(token, 'dismantle', 'item_teste').success, false);
+
   const petEconomy = db.loadEconomy();
   const petPlayer = db.getEcoUser(petEconomy, userId);
   petPlayer.pets = [{ name: 'Lobo', type: 'lobo', level: 1, attack: 10, defense: 5, speed: 3, hp: 50, maxHp: 50, hunger: 100, equipment: {} }];
