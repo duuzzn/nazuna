@@ -47,6 +47,10 @@ const chessHttpServer = createServer(async (req, res) => {
     }
     const rpgAction = url.pathname.match(/^\/api\/rpg\/([A-Za-z0-9_.-]{20,2048})\/action\/?$/);
     if (req.method === 'POST' && rpgAction) {
+      const origin = req.headers.origin;
+      const host = req.headers.host;
+      if (origin && origin !== 'https://' + host && origin !== 'http://' + host) return json(403, { error:'Origem não autorizada.' });
+      if (req.headers['sec-fetch-site'] && !['same-origin','none'].includes(req.headers['sec-fetch-site'])) return json(403, { error:'Origem não autorizada.' });
       let raw = '';
       for await (const chunk of req) {
         raw += chunk;
