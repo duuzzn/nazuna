@@ -231,6 +231,20 @@ function publicState(token) {
 
 
 
+const SOLO_DUNGEONS = [
+  { id:'aranhas', name:'Caverna das Aranhas', diff:1, reward:[1000,2000], exp:100, emoji:'🕷️' },
+  { id:'cripta', name:'Cripta dos Mortos', diff:2, reward:[2000,4000], exp:200, emoji:'🧟' },
+  { id:'dragao', name:'Covil do Dragão', diff:3, reward:[5000,10000], exp:500, emoji:'🐉' },
+  { id:'demonio', name:'Fortaleza Demoníaca', diff:4, reward:[10000,20000], exp:1000, emoji:'👹' }
+];
+const RPG_BOSSES = [
+  { id:'dragao_anciao', name:'Dragão Ancião', emoji:'🐉', hp:1000, attack:80, defense:50, reward:15000, xp:500 },
+  { id:'golem_pedra', name:'Golem de Pedra', emoji:'🗿', hp:1500, attack:60, defense:80, reward:12000, xp:400 },
+  { id:'hidra_venenosa', name:'Hidra Venenosa', emoji:'🐍', hp:800, attack:100, defense:30, reward:18000, xp:600 },
+  { id:'fenix_sombria', name:'Fênix Sombria', emoji:'🔥', hp:700, attack:90, defense:40, reward:20000, xp:700 },
+  { id:'kraken_abissal', name:'Kraken Abissal', emoji:'🦑', hp:1200, attack:70, defense:60, reward:16000, xp:550 }
+];
+
 const DEFAULT_SEEDS = {
   trigo:{name:'🌾 Trigo',cost:20,growTime:5*60*1000,yield:{trigo:3}},
   cenoura:{name:'🥕 Cenoura',cost:15,growTime:4*60*1000,yield:{cenoura:2}},
@@ -327,6 +341,71 @@ function performAction(token, action, key, quantity = 1) {
     for (const [material, amount] of Object.entries(materials)) giveMaterial(me, material, amount);
     const materialText = Object.entries(materials).map(([name, amount]) => name + ' ×' + amount).join(', ');
     return ok('Coleta concluída: +' + totalGold.toLocaleString('pt-BR') + ' moedas, manutenção -' + totalUpkeep.toLocaleString('pt-BR') + ' moedas' + (materialText ? '; materiais: ' + materialText : '') + '.');
+  }
+  if (action === 'dungeon_solo') {
+    const level = Math.max(1, Number(me.level) || 1);
+    const cooldown = 2 * 60 * 60 * 1000;
+    const elapsed = now - (Number(me.lastDungeon) || 0);
+    if (elapsed < cooldown) return fail('Aguarde ' + Math.ceil((cooldown - elapsed) / 60000) + ' minutos para outra masmorra.');
+    const available = SOLO_DUNGEONS.filter(dungeon => dungeon.diff <= Math.ceil(level / 5) + 1);
+    const dungeon = available.find(item => item.id === key);
+    if (!dungeon) return fail('Masmorra inválida ou bloqueada pelo seu nível.');
+    const power = (Number(me.power) || 100) + (Number(me.attackBonus) || 0);
+    const chance = Math.max(0, Math.min(1, 0.7 - dungeon.diff * 0.1 + power / 1000));
+    const won = Math.random() < chance;
+    me.lastDungeon = now;
+    if (won) {
+      const reward = Math.floor(Math.random() * (dungeon.reward[1] - dungeon.reward[0])) + dungeon.reward[0];
+      me.wallet += reward;
+      me.exp = (Number(me.exp) || 0) + dungeon.exp;
+      let levels = 0;
+      while ((Number(me.level) || 1) <= 100) {
+        const needed = 100 * Math.pow(1.5, (Number(me.level) || 1) - 1);
+        if (me.exp < needed) break;
+        me.exp -= needed;
+        me.level = (Number(me.level) || 1) + 1;
+        levels++;
+      }
+      updateQuestProgress(me, 'dungeon', 1);
+      me.stats = me.stats || {};
+      me.stats.dungeonsCompleted = (Number(me.stats.dungeonsCompleted) || 0) + 1;
+      return ok('Vitória na ' + dungeon.name + '! +' + reward.toLocaleString('pt-BR') + ' moedas, +' + dungeon.exp + ' EXP.' + (levels ? ' Você subiu ' + levels + ' nível(is)!' : ''));
+    }
+    return ok('Você foi derrotado na ' + dungeon.name + '. Não recebeu recompensa; a próxima tentativa estará disponível em 2 horas.');
+  }
+  if (action === 'boss_fight') {
+    const cooldown = 4 * 60 * 60 * 1000;
+    const elapsed = now - (Number(me.lastBoss) || 0);
+    if (elapsed < cooldown) return fail('Aguarde ' + Math.ceil((cooldown - elapsed) / 60000) + ' minutos para enfrentar outro chefe.');
+    const boss = RPG_BOSSES.find(item => item.id === key);
+    if (!boss) return fail('Chefe inválido.');
+    const playerPower = (Number(me.power) || 100) + (Number(me.level) || 1) * 10;
+    let bossHp = boss.hp;
+    let playerHp = 100 + (Number(me.level) || 1) * 5;
+    let turns = 0;
+    while (bossHp > 0 && playerHp > 0 && turns < 15) {
+      bossHp -= Math.max(10, Math.floor(playerPower * 0.3 + Math.random() * 30 - boss.defense * 0.2));
+      if (bossHp <= 0) break;
+      playerHp -= Math.max(5, boss.attack - Math.floor(playerPower * 0.1) + Math.floor(Math.random() * 20));
+      turns++;
+    }
+    me.lastBoss = now;
+    me.stats = me.stats || {};
+    if (bossHp <= 0) {
+      me.wallet += boss.reward;
+      me.exp = (Number(me.exp) || 0) + boss.xp;
+      me.stats.bossesDefeated = (Number(me.stats.bossesDefeated) || 0) + 1;
+      let levels = 0;
+      while ((Number(me.level) || 1) <= 100) {
+        const needed = 100 * Math.pow(1.5, (Number(me.level) || 1) - 1);
+        if (me.exp < needed) break;
+        me.exp -= needed;
+        me.level = (Number(me.level) || 1) + 1;
+        levels++;
+      }
+      return ok('Vitória! Você derrotou ' + boss.emoji + ' ' + boss.name + '. +' + boss.reward.toLocaleString('pt-BR') + ' moedas e +' + boss.xp + ' EXP.' + (levels ? ' Subiu ' + levels + ' nível(is)!' : ''));
+    }
+    return ok('Derrota! ' + boss.name + ' venceu desta vez. Você resistiu até ' + Math.max(0, playerHp) + ' HP; tente novamente após o intervalo de 4 horas.');
   }
   if (action === 'claim_quests') {
     const available = me.quests.daily.filter(q => Number(q.progress) >= Number(q.goal) && !q.claimed);
