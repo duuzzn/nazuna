@@ -31,7 +31,7 @@ jobs:
           node --check dados/src/connect.js
           node --check dados/src/index.js
       - name: Run isolated RPG portal integration test
-        run: node --test dados/src/funcs/utils/rpgWeb.test.js
+        run: node --test --test-force-exit dados/src/funcs/utils/rpgWeb.test.js
       - name: Check embedded RPG page script
         run: |
           node --input-type=module <<'NODE'
