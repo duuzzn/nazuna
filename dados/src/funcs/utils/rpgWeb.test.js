@@ -57,6 +57,16 @@ test('portal binds one player to an active group and persists RPG actions', asyn
   assert.equal(unequippedPet.pets[0].equipment.weapon, undefined);
   assert.equal(unequippedPet.inventory.pet_sword, 1);
 
+  const beforeProperty = portal.publicState(token).economy.wallet;
+  const buyProperty = portal.performAction(token, 'buy_property', 'casa');
+  assert.equal(buyProperty.success, true);
+  const afterPropertyPurchase = portal.publicState(token).economy.wallet;
+  assert.equal(afterPropertyPurchase, beforeProperty - 5000);
+  const collectProperty = portal.performAction(token, 'collect_property', '');
+  assert.equal(collectProperty.success, true);
+  assert.equal(portal.publicState(token).economy.wallet, afterPropertyPurchase + 30);
+  assert.equal(portal.publicState(token).properties.find(x => x.key === 'casa').owned, true);
+
   const latestEconomy = db.loadEconomy();
   const latestPlayer = db.getEcoUser(latestEconomy, userId);
   latestPlayer.quests = {
