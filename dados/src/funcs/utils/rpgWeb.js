@@ -143,7 +143,16 @@ function publicState(token) {
       exp: Number(skill?.exp) || 0
     })),
     properties: entries(u.properties, 'level'),
-    farm, cookedFood, seeds, cookingRecipes, cooldowns,
+    farm, cookedFood, seeds, cookingRecipes,
+    shop: Object.entries(econ.shop || {}).map(([key,item]) => ({
+      key, name: String(item?.name || key).slice(0,80), price: Number(item?.price)||0,
+      type: String(item?.type || (item?.toolType ? 'tool' : 'item')).slice(0,30)
+    })).filter(item => item.price > 0).slice(0,100),
+    craftingRecipes: Object.entries(econ.recipes || {}).map(([key,recipe]) => ({
+      key, name: String(recipe?.name || key).slice(0,80), gold: Number(recipe?.gold)||0,
+      requires: Object.entries(recipe?.requires || {}).map(([name,qty]) => ({name,qty:Number(qty)||0}))
+    })).slice(0,100),
+    cooldowns,
     challenges: [u.challenge, u.weeklyChallenge, u.monthlyChallenge].filter(Boolean).slice(0, 3).map(challenge => ({
       name: String(challenge.name || challenge.title || challenge.type || 'Desafio').slice(0, 80),
       progress: Number(challenge.progress) || 0,
