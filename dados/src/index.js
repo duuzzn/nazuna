@@ -6395,11 +6395,13 @@ Entre em contato com o dono do bot:
       case 'rpglink':
       case 'rpgweb': {
         try {
-          const link = rpgWeb.createLink(sender);
-          await reply('⚔️ *SEU PORTAL RPG ESTÁ PRONTO!*\n\nAcesse seu personagem pelo link individual:\n' + link + '\n\n🔒 Não compartilhe esse link: ele dá acesso aos dados do seu personagem.\n⏳ O link expira em 7 dias. Use #rpglink para gerar outro.');
+          if (!isGroup) return reply('⚔️ Para vincular o portal, use #rpglink dentro de um grupo com o Modo RPG ativado.');
+          if (!groupData.modorpg) return reply('🔒 O Modo RPG está desativado neste grupo. Um administrador precisa ativar com #modorpg antes de gerar o link.');
+          const link = rpgWeb.createLink(sender, from);
+          await reply('⚔️ *SEU PORTAL RPG ESTÁ PRONTO!*\n\nAcesse seu personagem pelo link individual:\n' + link + '\n\n🔒 Não compartilhe esse link: ele dá acesso aos dados do seu personagem.\n⏳ O link expira em 7 dias e só funciona enquanto o Modo RPG deste grupo estiver ativo.');
         } catch (error) {
           console.error('[RPG WEB] Falha ao gerar link:', error);
-          await reply('❌ Não consegui gerar seu portal. O administrador precisa configurar NAZUNA_PUBLIC_URL e NAZUNA_RPG_SECRET no Railway.');
+          await reply('❌ Não consegui gerar seu portal. Confira se NAZUNA_PUBLIC_URL e NAZUNA_RPG_SECRET estão configurados no Railway e se o Modo RPG está ativo.');
         }
         break;
       }
