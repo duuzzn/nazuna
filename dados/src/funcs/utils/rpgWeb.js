@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadEconomy, getEcoUser, saveEconomy, addSkillXP, updateChallenge, updatePeriodChallenge, updateQuestProgress, applyShopBonuses, getActivePickaxe, getSkillBonus, PICKAXE_TIER_MULT, giveMaterial } from '../../utils/database.js';
+import { loadEconomy, getEcoUser, saveEconomy, loadLevelingSafe, getLevelingUser, saveLevelingSafe, addSkillXP, updateChallenge, updatePeriodChallenge, updateQuestProgress, applyShopBonuses, getActivePickaxe, getSkillBonus, PICKAXE_TIER_MULT, giveMaterial } from '../../utils/database.js';
 import { GRUPOS_DIR } from '../../utils/paths.js';
 import { recalcEquipmentBonuses } from '../../utils/equipment.js';
 
@@ -266,9 +266,16 @@ function performAction(token, action, key, quantity = 1) {
     const available = me.quests.daily.filter(q => Number(q.progress) >= Number(q.goal) && !q.claimed);
     if (!available.length) return fail('Você não tem missões completas para resgatar.');
     const total = available.reduce((sum,q) => sum + Math.max(0, Number(q.reward) || 0), 0);
+    const expTotal = available.reduce((sum,q) => sum + Math.max(0, Number(q.exp) || 0), 0);
     me.wallet += total;
+    if (expTotal > 0) {
+      const levelingData = loadLevelingSafe();
+      const levelingUser = getLevelingUser(levelingData, access.uid);
+      levelingUser.xp = (Number(levelingUser.xp) || 0) + expTotal;
+      saveLevelingSafe(levelingData);
+    }
     for (const quest of available) quest.claimed = true;
-    return ok('Recompensas de '+available.length+' missão(ões) resgatadas: '+total.toLocaleString('pt-BR')+' moedas. O EXP de missões continua sendo creditado pelo sistema original do WhatsApp.');
+    return ok('Recompensas de '+available.length+' missão(ões) resgatadas: '+total.toLocaleString('pt-BR')+' moedas e '+expTotal+' EXP.');
   }
   if (action === 'feed_pet' || action === 'train_pet') {
     me.pets = Array.isArray(me.pets) ? me.pets : [];
