@@ -77,6 +77,13 @@ if(tab==='forja'){
 if(tab==='loja'){
   box.innerHTML+='<h3 class="section-title" style="margin-top:18px">Comprar</h3><div class="list">'+data.shop.map(x=>'<button class="tab" data-action="buy" data-key="'+esc(x.key)+'">🛒 '+esc(x.name)+' • '+fmt(x.price)+' moedas</button>').join('')+'</div>';
 }
+if(tab==='inventario'){
+  const equipped=(data.equipment||[]).filter(x=>x.key);
+  box.innerHTML+='<h3 class="section-title" style="margin-top:18px">Equipamentos</h3><div class="list">'+(equipped.length?equipped.map(x=>'<div class="row"><span>'+esc(x.slot)+' • '+esc(x.name)+'</span><button class="tab" data-action="unequip" data-key="'+esc(x.slot)+'">Desequipar</button></div>').join(''):'<p class="muted">Nenhum equipamento vestido.</p>')+'</div>';
+  const wearable=(data.inventory||[]).filter(x=>data.shop.some(s=>s.key===x.name&&s.type==='equipment'));
+  if(wearable.length)box.innerHTML+='<h3 class="section-title" style="margin-top:18px">Equipar item</h3><div class="list">'+wearable.map(x=>'<button class="tab" data-action="equip" data-key="'+esc(x.name)+'">🛡️ Equipar '+esc(x.name)+'</button>').join('')+'</div>';
+  if(data.pickaxe)box.innerHTML+='<h3 class="section-title" style="margin-top:18px">Picareta • '+esc(data.pickaxe.tier)+' • '+data.pickaxe.durability+'/'+data.pickaxe.max+'</h3><button class="tab" data-action="repair">🔧 Reparar com kit</button>';
+}
 if(tab==='atividades'){
   box.innerHTML+='<h3 class="section-title" style="margin-top:18px">Jogar agora</h3><div class="list"><button class="tab" data-action="fish">🎣 Pescar</button><button class="tab" data-action="mine">⛏️ Minerar</button><button class="tab" data-action="work">💼 Trabalhar</button><button class="tab" data-action="explore">🧭 Explorar</button><button class="tab" data-action="hunt">🏹 Caçar</button></div>';
 }
