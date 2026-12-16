@@ -176,12 +176,18 @@ function publicState(token) {
     exp: Number(q.exp) || 0, claimed: Boolean(q.claimed)
   }));
   return {
+    classCatalog: Object.entries(RPG_CLASSES).map(([id,meta]) => ({
+      id, name:meta.name, emoji:meta.emoji, bonus:meta.bonus, skill:meta.skill, skillDesc:meta.skillDesc,
+      selected: u.classe === id
+    })),
     profile: {
       level: Number(u.level) || 1, exp: Number(u.exp) || 0,
       globalLevel: Number(levelingUser.level) || 1, globalXp: Number(levelingUser.xp) || 0,
       globalNextLevelXp: calculateNextLevelXp(Number(levelingUser.level) || 1), patent: String(levelingUser.patent || 'Iniciante'),
       prestige: Number(typeof u.prestige === 'object' ? u.prestige.level : u.prestige) || 0,
-      className: u.classe || 'Aventureiro', clan: clanName, house: houseName,
+      className: u.classe || 'Aventureiro',
+      classBonuses: RPG_CLASSES[u.classe]?.bonus || {},
+      clan: clanName, house: houseName,
       streak: Number(u.streak?.count) || 0,
       streakDays: Number(u.streak?.current) || 0,
       streakRewardsAvailable: [7,15,30,60].some(days => (Number(u.streak?.current) || 0) >= days && !(Array.isArray(u.streak?.rewards) && u.streak.rewards.includes(days))),
@@ -301,6 +307,15 @@ const GROUP_DUNGEONS = {
   vulcao:{ emoji:'🌋', name:'Vulcão Ardente', level:20, players:4, reward:80000, xp:2500, boss:'🔥 Dragão de Fogo' },
   abismo:{ emoji:'🕳️', name:'Abismo Profundo', level:35, players:4, reward:200000, xp:6000, boss:'👹 Demônio Ancião' }
 };
+const RPG_CLASSES = {
+  guerreiro:{name:'Guerreiro',emoji:'⚔️',bonus:{attack:20,defense:10},skill:'Fúria',skillDesc:'+30% dano em duelos'},
+  mago:{name:'Mago',emoji:'🧙',bonus:{attack:15,mana:30},skill:'Arcano',skillDesc:'+25% ganho em mineração mágica'},
+  arqueiro:{name:'Arqueiro',emoji:'🏹',bonus:{attack:18,speed:15},skill:'Precisão',skillDesc:'+20% chance de crítico'},
+  curandeiro:{name:'Curandeiro',emoji:'💚',bonus:{defense:15,healing:25},skill:'Cura',skillDesc:'Cura 20% HP após batalhas'},
+  ladino:{name:'Ladino',emoji:'🗡️',bonus:{attack:12,luck:20},skill:'Roubo',skillDesc:'+15% ganho em crimes'},
+  paladino:{name:'Paladino',emoji:'🛡️',bonus:{defense:25,attack:10},skill:'Proteção',skillDesc:'-20% dano recebido'}
+};
+
 const RPG_ARENAS = [
   { id:'bronze', name:'Bronze', minLevel:1, reward:[1000,3000], enemies:3 },
   { id:'prata', name:'Prata', minLevel:5, reward:[3000,7000], enemies:5 },
@@ -377,6 +392,17 @@ function performAction(token, action, key, quantity = 1) {
     }
     return changed;
   };
+  if (action === 'set_class') {
+    const selected = RPG_CLASSES[String(key || '').toLowerCase()];
+    if (!selected) return fail('Classe inválida.');
+    if (me.classe === String(key).toLowerCase()) return fail('Essa classe já está selecionada.');
+    const cost = me.classe ? 50000 : 0;
+    if (me.wallet < cost) return fail('Você precisa de ' + cost.toLocaleString('pt-BR') + ' moedas para trocar de classe.');
+    me.wallet -= cost;
+    me.classe = String(key).toLowerCase();
+    me.classeBonuses = { ...selected.bonus };
+    return ok('Classe alterada para ' + selected.name + (cost ? '. Foram descontadas 50.000 moedas.' : '. Sua primeira classe é grátis.') );
+  }
   if (action === 'buy_property') {
     const property = econ.propertiesCatalog?.[key];
     if (!property) return fail('Propriedade não encontrada.');
@@ -420,8 +446,10 @@ function performAction(token, action, key, quantity = 1) {
     const available = SOLO_DUNGEONS.filter(dungeon => dungeon.diff <= Math.ceil(level / 5) + 1);
     const dungeon = available.find(item => item.id === key);
     if (!dungeon) return fail('Masmorra inválida ou bloqueada pelo seu nível.');
-    const power = (Number(me.power) || 100) + (Number(me.attackBonus) || 0);
-    const chance = Math.max(0, Math.min(1, 0.7 - dungeon.diff * 0.1 + power / 1000));
+    const classBonus = RPG_CLASSES[me.classe]?.bonus || {};
+    const power = (Number(me.power) || 100) + (Number(me.attackBonus) || 0) + (Number(classBonus.attack) || 0);
+    const defense = (Number(me.defense) || 0) + (Number(classBonus.defense) || 0);
+    const chance = Math.max(0, Math.min(0.95, 0.7 - dungeon.diff * 0.1 + power / 1000 + defense / 2000));
     const won = Math.random() < chance;
     me.lastDungeon = now;
     if (won) {
@@ -611,16 +639,25 @@ function performAction(token, action, key, quantity = 1) {
     if (elapsed < cooldown) return fail('Aguarde ' + Math.ceil((cooldown - elapsed) / 60000) + ' minutos para enfrentar outro chefe.');
     const boss = RPG_BOSSES.find(item => item.id === key);
     if (!boss) return fail('Chefe inválido.');
-    const playerPower = (Number(me.power) || 100) + (Number(me.level) || 1) * 10;
+    const classBonus = RPG_CLASSES[me.classe]?.bonus || {};
+    const playerPower = (Number(me.power) || 100) + (Number(me.level) || 1) * 10
+      + (Number(me.attackBonus) || 0) + (Number(classBonus.attack) || 0);
+    const playerDefense = (Number(me.defense) || 0) + (Number(classBonus.defense) || 0);
     let bossHp = boss.hp;
-    let playerHp = 100 + (Number(me.level) || 1) * 5;
+    let playerHp = 100 + (Number(me.level) || 1) * 5 + Math.floor(playerDefense * 0.5);
     let turns = 0;
     while (bossHp > 0 && playerHp > 0 && turns < 15) {
-      bossHp -= Math.max(10, Math.floor(playerPower * 0.3 + Math.random() * 30 - boss.defense * 0.2));
+      const critical = me.classe === 'arqueiro' && Math.random() < 0.2;
+      const damage = Math.max(10, Math.floor(playerPower * 0.3 + Math.random() * 30 - boss.defense * 0.2));
+      bossHp -= critical ? Math.floor(damage * 1.5) : damage;
       if (bossHp <= 0) break;
-      playerHp -= Math.max(5, boss.attack - Math.floor(playerPower * 0.1) + Math.floor(Math.random() * 20));
+      let incoming = Math.max(5, boss.attack - Math.floor(playerPower * 0.1) + Math.floor(Math.random() * 20) - Math.floor(playerDefense * 0.2));
+      if (me.classe === 'paladino') incoming = Math.floor(incoming * 0.8);
+      playerHp -= Math.max(3, incoming);
       turns++;
     }
+    if (me.classe === 'curandeiro') playerHp = Math.min(100 + (Number(me.level) || 1) * 5, playerHp + Math.floor((100 + (Number(me.level) || 1) * 5) * 0.2));
+    me.hp = Math.max(0, playerHp);
     me.lastBoss = now;
     me.stats = me.stats || {};
     if (bossHp <= 0) {
