@@ -12,6 +12,7 @@ on:
       - 'dados/src/funcs/utils/rpgWeb.test.js'
       - 'dados/src/connect.js'
       - 'dados/src/index.js'
+      - 'dados/src/utils/equipment.js'
       - '.github/workflows/rpg-portal-check.yml'
   workflow_dispatch:
 
