@@ -193,7 +193,13 @@ function publicState(token) {
       name, level: Number(typeof skill === 'object' ? skill.level : skill) || 0,
       exp: Number(skill?.exp) || 0
     })),
-    properties: entries(u.properties, 'level'),
+    properties: Object.entries(econ.propertiesCatalog || {}).map(([key, meta]) => ({
+      key, name: String(meta?.name || key), price: Math.max(0, Number(meta?.price) || 0),
+      upkeepPerDay: Math.max(0, Number(meta?.upkeepPerDay) || 0),
+      incomeGoldPerDay: Math.max(0, Number(meta?.incomeGoldPerDay) || 0),
+      incomeMaterialsPerDay: meta?.incomeMaterialsPerDay && typeof meta.incomeMaterialsPerDay === 'object' ? meta.incomeMaterialsPerDay : {},
+      owned: Boolean(u.properties?.[key]?.owned), lastCollect: Number(u.properties?.[key]?.lastCollect) || 0
+    })),
     farm, cookedFood, seeds, cookingRecipes,
     shop: Object.entries(econ.shop || {}).map(([key,item]) => ({
       key, name: String(item?.name || key).slice(0,80), price: Number(item?.price)||0,
@@ -287,6 +293,41 @@ function performAction(token, action, key, quantity = 1) {
     }
     return changed;
   };
+  if (action === 'buy_property') {
+    const property = econ.propertiesCatalog?.[key];
+    if (!property) return fail('Propriedade não encontrada.');
+    if (me.properties?.[key]?.owned) return fail('Você já possui essa propriedade.');
+    const price = Math.max(0, Number(property.price) || 0);
+    if (me.wallet < price) return fail('Saldo insuficiente para comprar essa propriedade.');
+    me.wallet -= price;
+    me.properties = me.properties || {};
+    me.properties[key] = { owned: true, lastCollect: now };
+    return ok('Você comprou ' + (property.name || key) + '!');
+  }
+  if (action === 'collect_property') {
+    const owned = Object.entries(me.properties || {}).filter(([propertyKey, value]) => value?.owned && econ.propertiesCatalog?.[propertyKey]);
+    if (!owned.length) return fail('Você não possui propriedades para coletar.');
+    const collections = owned.map(([propertyKey, value]) => {
+      const property = econ.propertiesCatalog[propertyKey];
+      const days = Math.max(1, Math.ceil((now - (Number(value.lastCollect) || now)) / 86400000));
+      return { propertyKey, value, property, days, upkeep: Math.max(0, Number(property.upkeepPerDay) || 0) * days };
+    });
+    const totalUpkeep = collections.reduce((sum, item) => sum + item.upkeep, 0);
+    if (me.wallet < totalUpkeep) return fail('Saldo insuficiente para pagar a manutenção das propriedades (' + totalUpkeep.toLocaleString('pt-BR') + ' moedas).');
+    let totalGold = 0;
+    const materials = {};
+    for (const item of collections) {
+      totalGold += Math.max(0, Number(item.property.incomeGoldPerDay) || 0) * item.days;
+      for (const [material, amount] of Object.entries(item.property.incomeMaterialsPerDay || {})) {
+        materials[material] = (materials[material] || 0) + Math.max(0, Number(amount) || 0) * item.days;
+      }
+      item.value.lastCollect = now;
+    }
+    me.wallet = me.wallet - totalUpkeep + totalGold;
+    for (const [material, amount] of Object.entries(materials)) giveMaterial(me, material, amount);
+    const materialText = Object.entries(materials).map(([name, amount]) => name + ' ×' + amount).join(', ');
+    return ok('Coleta concluída: +' + totalGold.toLocaleString('pt-BR') + ' moedas, manutenção -' + totalUpkeep.toLocaleString('pt-BR') + ' moedas' + (materialText ? '; materiais: ' + materialText : '') + '.');
+  }
   if (action === 'claim_quests') {
     const available = me.quests.daily.filter(q => Number(q.progress) >= Number(q.goal) && !q.claimed);
     const total = available.reduce((sum,q) => sum + Math.max(0, Number(q.reward) || 0), 0);
