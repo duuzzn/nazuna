@@ -397,6 +397,6 @@ test('portal binds one player to an active group and persists RPG actions', asyn
 
 test('#perfilrpg opens the caller-specific visual portal', async () => {
   const indexSource = await fs.readFile(new URL('../../index.js', import.meta.url), 'utf8');
-  assert.match(indexSource, /case 'perfilrpg':\\s*case 'rpglink':\\s*case 'rpgweb':/);
-  assert.doesNotMatch(indexSource, /case 'perfilrpg':\\s*case 'carteira':/);
+  assert.match(indexSource, /case 'perfilrpg':\s*case 'rpglink':\s*case 'rpgweb':/);
+  assert.doesNotMatch(indexSource, /case 'perfilrpg':\s*case 'carteira':/);
 });
