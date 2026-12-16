@@ -10155,6 +10155,7 @@ Entre em contato com o dono do bot:
         if (!me.house) {
           me.house = { type: null, decorations: [], lastCollect: 0 };
         }
+        me.house.decorations = Array.isArray(me.house.decorations) ? me.house.decorations : [];
 
         const sub = args[0]?.toLowerCase();
 
