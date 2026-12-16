@@ -5,6 +5,7 @@ on:
     branches:
       - feature/rpg-actions
       - feature/rpg-release
+      - fix/rpg-group-id-validation
     paths:
       - 'dados/src/assets/htmls/rpg.html'
       - 'dados/src/funcs/utils/rpgWeb.js'
