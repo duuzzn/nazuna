@@ -41,6 +41,22 @@ test('portal binds one player to an active group and persists RPG actions', asyn
   const cooldown = portal.performAction(token, 'work', '');
   assert.equal(cooldown.success, false);
 
+  const petEconomy = db.loadEconomy();
+  const petPlayer = db.getEcoUser(petEconomy, userId);
+  petPlayer.pets = [{ name: 'Lobo', type: 'lobo', level: 1, attack: 10, defense: 5, speed: 3, hp: 50, maxHp: 50, hunger: 100, equipment: {} }];
+  petPlayer.inventory.pet_sword = 1;
+  db.saveEconomy(petEconomy);
+  const equipPet = portal.performAction(token, 'equip_pet', '1:pet_sword');
+  assert.equal(equipPet.success, true);
+  const equippedPet = db.getEcoUser(db.loadEconomy(), userId);
+  assert.equal(equippedPet.pets[0].equipment.weapon, 'pet_sword');
+  assert.equal(equippedPet.inventory.pet_sword, 0);
+  const removePetGear = portal.performAction(token, 'unequip_pet', '1:weapon');
+  assert.equal(removePetGear.success, true);
+  const unequippedPet = db.getEcoUser(db.loadEconomy(), userId);
+  assert.equal(unequippedPet.pets[0].equipment.weapon, undefined);
+  assert.equal(unequippedPet.inventory.pet_sword, 1);
+
   const latestEconomy = db.loadEconomy();
   const latestPlayer = db.getEcoUser(latestEconomy, userId);
   latestPlayer.quests = {
