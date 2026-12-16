@@ -108,6 +108,7 @@ if(tab==='loja'){
   items=data.shop.map(x=>({name:x.name,value:fmt(x.price)+' moedas',sub:x.type}));
 }
 if(tab==='atividades'){title='Atividades em espera';items=data.cooldowns.map(x=>({name:x.name,value:Math.ceil(x.remainingMs/60000)+' min',sub:'Disponível em '+new Date(x.until).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}));if(!items.length)items=[{name:'Tudo liberado',value:'Pode jogar agora'}]}
+if(tab==='atividades')box.innerHTML+='<h3 class="section-title" style="margin-top:18px">🕵️ Crime</h3><p class="muted">Tente lucrar com um crime. Há 18% de chance de sucesso e, se for pego, você paga uma multa. Intervalo de 30 minutos.</p><button class="tab" data-action="crime">Tentar crime</button>';
 if(tab==='aventuras'){title='Masmorras e chefes';items=[{name:'Masmorras solo',value:data.adventures.dungeons.length+' desbloqueadas',sub:'Recompensas e EXP • intervalo de 2 horas'},{name:'Chefes lendários',value:data.adventures.bosses.length+' disponíveis',sub:'Batalhas individuais • intervalo de 4 horas'}]}
 if(tab==='propriedades'){title='Propriedades';items=data.properties.map(x=>({name:x.name,value:x.owned?'🏡 Sua propriedade':'💰 '+fmt(x.price)+' moedas',sub:'Manutenção '+fmt(x.upkeepPerDay)+'/dia • Renda '+fmt(x.incomeGoldPerDay)+'/dia'}))}
 if(tab==='historico'){title='Estatísticas';items=Object.entries(data.stats).map(([name,value])=>({name:name.replace(/[A-Z]/g,m=>' '+m.toLowerCase()),value:fmt(value)}))}
