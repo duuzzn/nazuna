@@ -157,7 +157,8 @@ function publicState(token) {
   })).filter(item => item.remainingMs > 0).slice(0, 30);
   for (const [name, timestamp, duration] of [
     ['Masmorra solo', u.lastDungeon, 2 * 60 * 60 * 1000],
-    ['Chefe', u.lastBoss, 4 * 60 * 60 * 1000]
+    ['Chefe', u.lastBoss, 4 * 60 * 60 * 1000],
+    ['Arena', u.lastArena, 30 * 60 * 1000]
   ]) {
     const until = (Number(timestamp) || 0) + duration;
     if (until > Date.now()) cooldowns.push({ name, until, remainingMs: until - Date.now() });
@@ -223,6 +224,10 @@ function publicState(token) {
         id: dungeon.id, name: dungeon.name, emoji: dungeon.emoji, difficulty: dungeon.diff,
         rewardMin: dungeon.reward[0], rewardMax: dungeon.reward[1], exp: dungeon.exp
       })),
+      arenas: RPG_ARENAS.filter(arena => arena.minLevel <= (Number(u.level) || 1)).map(arena => ({
+        id: arena.id, name: arena.name, minLevel: arena.minLevel, enemies: arena.enemies,
+        rewardMin: arena.reward[0], rewardMax: arena.reward[1]
+      })),
       bosses: RPG_BOSSES.map(boss => ({
         id: boss.id, name: boss.name, emoji: boss.emoji, hp: boss.hp, attack: boss.attack,
         defense: boss.defense, reward: boss.reward, exp: boss.xp
@@ -253,6 +258,12 @@ const SOLO_DUNGEONS = [
   { id:'cripta', name:'Cripta dos Mortos', diff:2, reward:[2000,4000], exp:200, emoji:'🧟' },
   { id:'dragao', name:'Covil do Dragão', diff:3, reward:[5000,10000], exp:500, emoji:'🐉' },
   { id:'demonio', name:'Fortaleza Demoníaca', diff:4, reward:[10000,20000], exp:1000, emoji:'👹' }
+];
+const RPG_ARENAS = [
+  { id:'bronze', name:'Bronze', minLevel:1, reward:[1000,3000], enemies:3 },
+  { id:'prata', name:'Prata', minLevel:5, reward:[3000,7000], enemies:5 },
+  { id:'ouro', name:'Ouro', minLevel:10, reward:[7000,15000], enemies:7 },
+  { id:'platina', name:'Platina', minLevel:20, reward:[15000,30000], enemies:10 }
 ];
 const RPG_BOSSES = [
   { id:'dragao_anciao', name:'Dragão Ancião', emoji:'🐉', hp:1000, attack:80, defense:50, reward:15000, xp:500 },
@@ -389,6 +400,31 @@ function performAction(token, action, key, quantity = 1) {
       return ok('Vitória na ' + dungeon.name + '! +' + reward.toLocaleString('pt-BR') + ' moedas, +' + dungeon.exp + ' EXP.' + (levels ? ' Você subiu ' + levels + ' nível(is)!' : ''));
     }
     return ok('Você foi derrotado na ' + dungeon.name + '. Não recebeu recompensa; a próxima tentativa estará disponível em 2 horas.');
+  }
+  if (action === 'arena_fight') {
+    const cooldown = 30 * 60 * 1000;
+    const elapsed = now - (Number(me.lastArena) || 0);
+    if (elapsed < cooldown) return fail('Aguarde ' + Math.ceil((cooldown - elapsed) / 60000) + ' minutos para voltar à arena.');
+    const level = Math.max(1, Number(me.level) || 1);
+    const arena = RPG_ARENAS.filter(item => item.minLevel <= level).find(item => item.id === key);
+    if (!arena) return fail('Arena bloqueada ou inválida para seu nível.');
+    const wins = Math.floor(Math.random() * (arena.enemies + 1));
+    me.lastArena = now;
+    me.stats = me.stats || {};
+    if (wins >= arena.enemies * 0.7) {
+      const reward = Math.floor(Math.random() * (arena.reward[1] - arena.reward[0])) + arena.reward[0];
+      const exp = arena.enemies * 50;
+      me.wallet += reward;
+      me.exp = (Number(me.exp) || 0) + exp;
+      me.battlesWon = (Number(me.battlesWon) || 0) + Math.floor(arena.enemies * 0.7);
+      me.stats.battlesWon = (Number(me.stats.battlesWon) || 0) + Math.floor(arena.enemies * 0.7);
+      return ok('Vitória na Arena ' + arena.name + '! Você derrotou ' + wins + '/' + arena.enemies + ' inimigos. +' + reward.toLocaleString('pt-BR') + ' moedas e +' + exp + ' EXP.');
+    }
+    const loss = Math.floor(me.wallet * 0.08);
+    me.wallet = Math.max(0, me.wallet - loss);
+    me.battlesLost = (Number(me.battlesLost) || 0) + 1;
+    me.stats.battlesLost = (Number(me.stats.battlesLost) || 0) + 1;
+    return ok('Derrota na Arena ' + arena.name + '. Você derrotou ' + wins + '/' + arena.enemies + ' inimigos e perdeu ' + loss.toLocaleString('pt-BR') + ' moedas.');
   }
   if (action === 'boss_fight') {
     const cooldown = 4 * 60 * 60 * 1000;
