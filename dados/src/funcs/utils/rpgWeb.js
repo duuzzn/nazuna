@@ -648,7 +648,8 @@ function performAction(token, action, key, quantity = 1) {
     let turns = 0;
     while (bossHp > 0 && playerHp > 0 && turns < 15) {
       const critical = me.classe === 'arqueiro' && Math.random() < 0.2;
-      const damage = Math.max(10, Math.floor(playerPower * 0.3 + Math.random() * 30 - boss.defense * 0.2));
+      let damage = Math.max(10, Math.floor(playerPower * 0.3 + Math.random() * 30 - boss.defense * 0.2));
+      if (me.classe === 'guerreiro') damage = Math.floor(damage * 1.3);
       bossHp -= critical ? Math.floor(damage * 1.5) : damage;
       if (bossHp <= 0) break;
       let incoming = Math.max(5, boss.attack - Math.floor(playerPower * 0.1) + Math.floor(Math.random() * 20) - Math.floor(playerDefense * 0.2));
@@ -904,6 +905,29 @@ function performAction(token, action, key, quantity = 1) {
     for(const [mat,qty] of Object.entries(drops))giveMaterial(me,mat,qty);
     return ok('Você caçou! +'+total+' moedas, carne adicionada e materiais: '+(Object.entries(drops).map(([k,v])=>k+' ×'+v).join(', ')||'nenhum')+'.');
   }
+  if (action === 'crime') {
+    const cd = Number(me.cooldowns.crime) || 0;
+    if (now < cd) return fail('Aguarde ' + Math.ceil((cd - now) / 60000) + ' minutos para tentar outro crime.');
+    const success = Math.random() < 0.18;
+    me.cooldowns.crime = now + 30 * 60 * 1000;
+    if (success) {
+      const base = 40 + Math.floor(Math.random() * 61);
+      const skillBonus = getSkillBonus(me, 'crime');
+      const classBonus = me.classe === 'ladino' ? 0.15 : 0;
+      const gain = Math.floor(base * (1 + skillBonus * 0.3 + classBonus));
+      me.wallet += gain;
+      addSkillXP(me, 'crime', 1);
+      updateChallenge(me, 'crimeSuccess', 1, true);
+      updatePeriodChallenge(me, 'crimeSuccess', 1, true);
+      me.stats = me.stats || {};
+      me.stats.totalCrimes = (Number(me.stats.totalCrimes) || 0) + 1;
+      return ok('Crime bem-sucedido! Você lucrou ' + gain.toLocaleString('pt-BR') + ' moedas.');
+    }
+    const fine = 200 + Math.floor(Math.random() * 401);
+    const paid = Math.min(me.wallet, fine);
+    me.wallet -= paid;
+    return ok('Você foi pego pela polícia e pagou uma multa de ' + paid.toLocaleString('pt-BR') + ' moedas.');
+  }
   if (action === 'work') {
     const cd=Number(me.cooldowns.work)||0;
     if(now<cd) return fail('Aguarde '+Math.ceil((cd-now)/60000)+' min para trabalhar novamente.');
@@ -923,7 +947,8 @@ function performAction(token, action, key, quantity = 1) {
     const tierMult=PICKAXE_TIER_MULT[pk.tier]||1;
     const base=100+Math.floor(Math.random()*101);
     const bonus=Math.floor(Math.floor(base*tierMult)*((bonuses.mineBonus||0)+getSkillBonus(me,'mining')));
-    const total=Math.floor(base*tierMult)+bonus; me.wallet+=total;
+    const classMiningBonus = me.classe === 'mago' ? 0.25 : 0;
+    const total=Math.floor(base*tierMult)+bonus+Math.floor(Math.floor(base*tierMult)*classMiningBonus); me.wallet+=total;
     const drops={pedra:2+Math.floor(Math.random()*3)};
     if(pk.tier==='ferro'||pk.tier==='diamante'){
       drops.ferro=(drops.ferro||0)+1+Math.floor(Math.random()*2);
