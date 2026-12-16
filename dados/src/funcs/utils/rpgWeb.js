@@ -92,7 +92,13 @@ function publicState(token) {
     evolutions: Number(p.evolutions) || 0, lastTrain: Number(p.lastTrain) || 0,
     equipment: Object.entries(p.equipment || {}).map(([slot, itemId]) => ({
       slot, key: itemId, name: String(econ.shop?.[itemId]?.name || itemId),
-      stats: econ.shop?.[itemId]?.stats || {}
+      stats: {
+        attack: Number(econ.shop?.[itemId]?.attackBonus) || 0,
+        defense: Number(econ.shop?.[itemId]?.defenseBonus) || 0,
+        speed: Number(econ.shop?.[itemId]?.speedBonus) || 0,
+        critBonus: Number(econ.shop?.[itemId]?.critBonus) || 0
+      },
+      advantage: econ.shop?.[itemId]?.advantage || null
     }))
   }));
   const farmData = u.farm && typeof u.farm === 'object' ? u.farm : {};
@@ -309,14 +315,11 @@ function performAction(token, action, key, quantity = 1) {
     const foundItemId = Object.keys(me.inventory).find(id => id.toLowerCase() === requested && Number(me.inventory[id]) > 0);
     if (!foundItemId) return fail('Você não possui esse item no inventário.');
     const item = econ.shop?.[foundItemId];
-    if (!item) return fail('Item inválido para equipamento de pet.');
-    let slot = 'weapon';
-    const itemName = String(item.name || foundItemId).toLowerCase();
-    if (itemName.includes('armadura') || itemName.includes('armor')) slot = 'armor';
-    else if (itemName.includes('escudo') || itemName.includes('shield')) slot = 'shield';
-    else if (itemName.includes('anel') || itemName.includes('ring') || itemName.includes('colar') || itemName.includes('collar')) slot = 'accessory';
-    else if (itemName.includes('poção') || itemName.includes('potion')) slot = 'potion';
-    else if (['slayer','bane','feather','talisman','eye'].some(part => foundItemId.includes(part))) slot = 'weapon';
+    if (!item || (item.type !== 'pet_equipment' && !(item.type === 'consumable' && /po[cç][aã]o|potion/i.test(String(item.name || foundItemId))))) {
+      return fail('Esse item não pode ser equipado em pets.');
+    }
+    let slot = item.slot || 'weapon';
+    if (!['weapon','armor','shield','accessory','potion'].includes(slot)) return fail('Espaço de equipamento inválido.');
     const previous = pet.equipment[slot];
     if (previous) me.inventory[previous] = (Number(me.inventory[previous]) || 0) + 1;
     pet.equipment[slot] = foundItemId;
