@@ -64,12 +64,12 @@ function render(){const p=data.profile,e=data.economy,app=document.getElementByI
 app.innerHTML=`
 <section class="class-card" style="--class-accent:${art.accent};--class-glow:${art.glow}"><div class="class-copy"><div class="class-tag">${art.title}</div><div class="level">AVENTUREIRO • NÍVEL ${p.level}</div><div class="class-name">${esc(art.className)}</div><div class="class-sub">${art.desc}</div><div class="class-sub" style="margin-top:8px;color:var(--class-accent)"><b>Habilidade: ${art.skill}</b> — ${art.effect}</div><div class="class-sub" style="margin-top:8px;color:#a6afc2">🔒 Perfil pessoal • vinculado à sua conta</div><div class="muted" style="margin-top:12px">Prestígio ${p.prestige} • ${esc(p.clan||"Sem clã")}</div></div><div class="class-art" role="img" aria-label="Ilustração da classe ${esc(p.className)}">${art.svg}</div></section>
 <section class="panel"><div class="grid"><div class="stat"><small>🪙 Carteira</small><div class="big">${fmt(e.wallet)}</div></div><div class="stat"><small>🏦 Banco</small><div class="big">${fmt(e.bank)}</div></div></div></section>
-<nav class="tabs">${[['perfil','👤 Perfil'],['inventario','🎒 Inventário'],['materiais','⛏️ Materiais'],['ingredientes','🥕 Ingredientes'],['ferramentas','🧰 Ferramentas'],['habilidades','✨ Habilidades'],['pets','🐾 Pets'],['missoes','📜 Missões'],['fazenda','🌱 Fazenda'],['comida','🍳 Comida'],['sementes','🌾 Sementes'],['receitas','📖 Receitas'],['forja','⚒️ Forja'],['loja','🛒 Loja'],['atividades','⏳ Atividades'],['aventuras','⚔️ Aventuras'],['propriedades','🏡 Propriedades'],['historico','🏆 Histórico']].map(([id,label])=>'<button class="tab '+(tab===id?'active':'')+'" data-tab="'+id+'">'+label+'</button>').join('')}</nav>
+<nav class="tabs">${[['perfil','👤 Perfil'],['cla','🏰 Clã'],['inventario','🎒 Inventário'],['materiais','⛏️ Materiais'],['ingredientes','🥕 Ingredientes'],['ferramentas','🧰 Ferramentas'],['habilidades','✨ Habilidades'],['pets','🐾 Pets'],['missoes','📜 Missões'],['fazenda','🌱 Fazenda'],['comida','🍳 Comida'],['sementes','🌾 Sementes'],['receitas','📖 Receitas'],['forja','⚒️ Forja'],['loja','🛒 Loja'],['atividades','⏳ Atividades'],['aventuras','⚔️ Aventuras'],['propriedades','🏡 Propriedades'],['historico','🏆 Histórico']].map(([id,label])=>'<button class="tab '+(tab===id?'active':'')+'" data-tab="'+id+'">'+label+'</button>').join('')}</nav>
 <section class="panel" id="content"></section>`;
 app.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.tab;render()}));
 const box=document.getElementById('content');let title='',items=[];
 if(tab==='perfil'){title='Atributos do aventureiro';items=[['Nível global',p.globalLevel],['Patente',p.patent],['XP global',fmt(p.globalXp)+' / '+fmt(p.globalNextLevelXp)],['Classe',p.className],['Clã',p.clan||'Nenhum'],['Moradia',p.house||'Nenhuma'],['Trabalho',p.job||'Nenhum'],['EXP RPG',fmt(p.exp)],['Força',fmt(p.strength)],['Defesa',fmt(p.defense)],['Bônus de ataque','+'+fmt(p.attackBonus||0)],['Bônus de defesa','+'+fmt(p.defenseBonus||0)],['Agilidade',fmt(p.agility)],['Inteligência',fmt(p.intelligence)],['Sorte',fmt(p.luck)]]}
-if(tab==='inventario'){title='Inventário';items=[...data.inventory,...data.items].map(x=>({name:x.name,value:'× '+fmt(x.qty),sub:x.details?.type||''}))}
+if(tab==='cla'){title='Seu clã';items=data.clanInfo?[{name:data.clanInfo.name,value:data.clanInfo.isLeader?'👑 Líder':'👥 Membro',sub:data.clanInfo.members+' integrantes • ID '+data.clanInfo.id}]:[{name:'Sem clã',value:'Você ainda não pertence a um clã.'}]}\nif(tab==='inventario'){title='Inventário';items=[...data.inventory,...data.items].map(x=>({name:x.name,value:'× '+fmt(x.qty),sub:x.details?.type||''}))}
 if(tab==='materiais'){title='Materiais';items=data.materials.map(x=>({name:x.name,value:'× '+fmt(x.qty)}))}
 if(tab==='ingredientes'){title='Ingredientes para cozinha e plantação';items=data.ingredients.map(x=>({name:x.name,value:'× '+fmt(x.qty)}))}
 if(tab==='ferramentas'){title='Ferramentas';items=data.tools.map(x=>({name:x.name,value:'× '+fmt(x.qty),sub:x.details?.durability?'Durabilidade '+x.details.durability:''}))}
@@ -108,6 +108,12 @@ if(tab==='aventuras'){title='Masmorras e chefes';items=[{name:'Masmorras solo',v
 if(tab==='propriedades'){title='Propriedades';items=data.properties.map(x=>({name:x.name,value:x.owned?'🏡 Sua propriedade':'💰 '+fmt(x.price)+' moedas',sub:'Manutenção '+fmt(x.upkeepPerDay)+'/dia • Renda '+fmt(x.incomeGoldPerDay)+'/dia'}))}
 if(tab==='historico'){title='Estatísticas';items=Object.entries(data.stats).map(([name,value])=>({name:name.replace(/[A-Z]/g,m=>' '+m.toLowerCase()),value:fmt(value)}))}
 box.innerHTML='<h2 class="section-title">'+title+'</h2>'+rows(items);
+if(tab==='cla'){
+  if(data.clanInfo)box.innerHTML+='<button class="tab" data-action="clan_leave">🚪 Sair do clã</button>';
+  else box.innerHTML+='<div class="panel"><p class="muted">Criar um clã custa 20.000 moedas. Convites enviados pelo WhatsApp podem ser aceitos aqui.</p><input id="clan-name" maxlength="24" minlength="3" placeholder="Nome do novo clã"><button class="tab" data-action="create_clan">🏰 Criar clã • 20.000 moedas</button></div>';
+  if(data.clanInvites.length)box.innerHTML+='<h3 class="section-title" style="margin-top:18px">📨 Convites pendentes</h3><div class="list">'+data.clanInvites.map(c=>'<div class="panel"><strong>'+esc(c.name)+'</strong><p class="muted">'+c.members+' membros</p><button class="tab" data-action="clan_accept" data-key="'+esc(c.id)+'">Aceitar convite</button><button class="tab" data-action="clan_decline" data-key="'+esc(c.id)+'">Recusar</button></div>').join('')+'</div>';
+}
+
 if(tab==='missoes'){
   if(data.quests.some(x=>x.progress>=x.goal&&!x.claimed))box.innerHTML+='<button class="tab" data-action="claim_quests">🎁 Resgatar missões concluídas</button>';
 }
@@ -141,7 +147,7 @@ if(tab==='receitas'){
 if(tab==='comida' && data.cookedFood.length){
   box.innerHTML+='<h3 class="section-title" style="margin-top:18px">Usar comida</h3><div class="list">'+data.cookedFood.map(x=>'<button class="tab" data-action="eat" data-key="'+esc(x.key)+'">😋 Comer '+esc(x.name)+'</button><button class="tab" data-action="sell_food" data-key="'+esc(x.key)+'">💰 Vender 1 × '+esc(x.name)+'</button>').join('')+'</div>';
 }
-box.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>runAction(b.dataset.action,b.dataset.key||'')));
+box.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>runAction(b.dataset.action,b.dataset.key||(b.dataset.action==='create_clan'?(document.getElementById('clan-name')?.value||''):''))));
 }
 load().catch(e=>document.getElementById('app').innerHTML='<section class="panel empty">⚠️ '+esc(e.message)+'<br><br>Gere um novo link pelo comando #rpglink no WhatsApp.</section>');
 </script></body></html>
