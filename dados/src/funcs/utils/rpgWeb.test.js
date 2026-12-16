@@ -347,6 +347,8 @@ test('portal binds one player to an active group and persists RPG actions', asyn
   assert.equal(db.getEcoUser(db.loadEconomy(), userId).wallet, 50000);
   assert.equal(portal.publicState(token).profile.classBonuses.defense, 25);
   assert.equal(portal.publicState(token).classCatalog.find(item => item.id === 'paladino').selected, true);
+  const classCatalog = portal.publicState(token).classCatalog;
+  assert.deepEqual(classCatalog.map(item => item.name), ['Guerreiro', 'Mago', 'Arqueiro', 'Clérigo', 'Assassino', 'Paladino']);
   const invalidClass = portal.performAction(token, 'set_class', 'rei-demonio');
   assert.equal(invalidClass.success, false);
   // O Ladino aplica +15% ao lucro de crime; RNG controlado para resultado reproduzível.
