@@ -106,6 +106,15 @@ test('portal binds one player to an active group and persists RPG actions', asyn
   const startParty = portal.performAction(token, 'party_start', '');
   assert.equal(startParty.success, true);
   assert.equal(portal.publicState(token).groupDungeons.parties.length, 0);
+
+  const otherGroupId = '98765-43210@g.us';
+  await fs.writeFile(path.join(groupsPath, otherGroupId + '.json'), JSON.stringify({ modorpg: true }));
+  const thirdUserId = '5511777777777@s.whatsapp.net';
+  const thirdUserLink = portal.createLink(thirdUserId, otherGroupId);
+  const thirdToken = new URL(thirdUserLink).pathname.split('/').pop();
+  const isolatedParty = portal.performAction(thirdToken, 'party_join', visibleParty.id);
+  assert.equal(isolatedParty.success, false);
+  assert.equal(portal.publicState(thirdToken).groupDungeons.parties.length, 0);
   assert.equal(portal.publicState(token).adventures.dungeons.length >= 2, true);
   assert.equal(portal.publicState(token).adventures.bosses.length, 5);
 
