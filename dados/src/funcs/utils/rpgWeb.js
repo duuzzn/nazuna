@@ -785,6 +785,20 @@ function performAction(token, action, key, quantity = 1) {
     me.inventory[foundItemId] = Number(me.inventory[foundItemId]) - 1;
     return ok((item.name || foundItemId) + ' equipado em ' + pet.name + ' (' + slot + ').');
   }
+  if (action === 'dismantle') {
+    const itemKey = String(key || '').trim().toLowerCase();
+    const foundItem = Object.keys(me.inventory || {}).find(id => id.toLowerCase() === itemKey && Number(me.inventory[id]) > 0);
+    if (!foundItem) return fail('Você não possui esse item no inventário.');
+    me.inventory[foundItem] = Number(me.inventory[foundItem]) - 1;
+    me.materials = me.materials || {};
+    const gained = {};
+    for (const material of ['ferro','madeira','couro','cristal']) {
+      const amount = 1 + Math.floor(Math.random() * 5);
+      me.materials[material] = (Number(me.materials[material]) || 0) + amount;
+      gained[material] = amount;
+    }
+    return ok('Item desmontado! Materiais: ' + Object.entries(gained).map(([name,amount]) => name + ' +' + amount).join(', ') + '.');
+  }
   if (action === 'craft') {
     const recipe=econ.recipes?.[key];
     if(!recipe)return fail('Receita de fabricação não encontrada.');
