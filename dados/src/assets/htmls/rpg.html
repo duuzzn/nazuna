@@ -20,6 +20,24 @@ const pct=(v,m)=>Math.max(0,Math.min(100,(Number(v)||0)/(Number(m)||1)*100));
 const fmt=v=>Number(v||0).toLocaleString('pt-BR');
 function rows(items){return items.length?'<div class="list">'+items.map(x=>'<div class="item"><div>'+esc(x.name)+(x.sub?'<small>'+esc(x.sub)+'</small>':'')+'</div><b>'+esc(x.value)+'</b></div>').join('')+'</div>':'<div class="empty">Nenhum registro encontrado nesta seção.</div>'}
 async function load(){const r=await fetch('/api/rpg/'+encodeURIComponent(token),{cache:'no-store'});const j=await r.json();if(!r.ok)throw Error(j.error||'Não foi possível carregar seu personagem.');data=j;render()}
+
+async function runAction(action,key){
+  const box=document.getElementById('content');
+  const buttons=box.querySelectorAll('[data-action]');
+  buttons.forEach(b=>b.disabled=true);
+  try{
+    const r=await fetch('/api/rpg/'+encodeURIComponent(token)+'/action',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,key})});
+    const j=await r.json();
+    if(!r.ok) throw Error(j.error||'Ação não concluída.');
+    data=j.state;render();
+    const note=document.createElement('div');note.className='panel';note.textContent='✅ '+j.message;
+    document.getElementById('content').prepend(note);
+  }catch(e){
+    alert(e.message);
+    buttons.forEach(b=>b.disabled=false);
+  }
+}
+
 function render(){const p=data.profile,e=data.economy,app=document.getElementById('app');
 app.innerHTML=`
 <section class="panel"><div class="row"><div><div class="level">AVENTUREIRO • NÍVEL ${p.level}</div><div class="big">${esc(p.className)}</div><div class="muted">Prestígio ${p.prestige} • ${esc(p.clan||'Sem clã')}</div></div><div style="font-size:42px">🛡️</div></div>
@@ -45,6 +63,16 @@ if(tab==='atividades'){title='Atividades em espera';items=data.cooldowns.map(x=>
 if(tab==='propriedades'){title='Propriedades';items=data.properties.map(x=>({name:x.name,value:'Nível '+fmt(x.level)}))}
 if(tab==='historico'){title='Estatísticas';items=Object.entries(data.stats).map(([name,value])=>({name:name.replace(/[A-Z]/g,m=>' '+m.toLowerCase()),value:fmt(value)}))}
 box.innerHTML='<h2 class="section-title">'+title+'</h2>'+rows(items);
+if(tab==='fazenda'){
+  box.innerHTML+='<h3 class="section-title" style="margin-top:18px">Plantar sementes</h3><div class="list">'+data.seeds.map(x=>'<button class="tab" data-action="plant" data-key="'+esc(x.key)+'">🌱 '+esc(x.name)+' • '+fmt(x.cost)+' moedas</button>').join('')+'</div><button class="tab" style="margin-top:12px" data-action="harvest">🌾 Colher tudo que estiver pronto</button>';
+}
+if(tab==='receitas'){
+  box.innerHTML+='<h3 class="section-title" style="margin-top:18px">Preparar receita</h3><div class="list">'+data.cookingRecipes.map(x=>'<button class="tab" data-action="cook" data-key="'+esc(x.key)+'">🍳 Preparar '+esc(x.name)+'</button>').join('')+'</div>';
+}
+if(tab==='comida' && data.cookedFood.length){
+  box.innerHTML+='<h3 class="section-title" style="margin-top:18px">Usar comida</h3><div class="list">'+data.cookedFood.map(x=>'<button class="tab" data-action="eat" data-key="'+esc(x.key)+'">😋 Comer '+esc(x.name)+'</button><button class="tab" data-action="sell_food" data-key="'+esc(x.key)+'">💰 Vender 1 × '+esc(x.name)+'</button>').join('')+'</div>';
+}
+box.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>runAction(b.dataset.action,b.dataset.key||'')));
 }
 load().catch(e=>document.getElementById('app').innerHTML='<section class="panel empty">⚠️ '+esc(e.message)+'<br><br>Gere um novo link pelo comando #rpglink no WhatsApp.</section>');
 </script></body></html>
