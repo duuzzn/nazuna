@@ -6987,7 +6987,7 @@ Entre em contato com o dono do bot:
             if ((page + 1) * pageSize < items.length) rows.push({ title: 'Próxima página →', description: 'Ver mais itens da loja', id: `${prefix}loja ${page + 1}` });
             await sendRpgNativeSelect(nazu, from, {
               title: '🛍️ Loja do RPG',
-              body: `Carteira: ${fmt(me.wallet)} moedas\\nPágina ${page + 1}/${Math.ceil(items.length / pageSize)}\\nEscolha um item para comprar. O bot validará a compra antes de descontar suas moedas.`,
+              body: `Carteira: ${fmt(me.wallet)} moedas\nPágina ${page + 1}/${Math.ceil(items.length / pageSize)}\nEscolha um item para comprar. O bot validará a compra antes de descontar suas moedas.`,
               buttonTitle: 'Escolher item',
               sectionTitle: 'Itens disponíveis',
               rows
@@ -8115,7 +8115,7 @@ Entre em contato com o dono do bot:
             if (propertyRows.length) {
               await sendRpgNativeSelect(nazu, from, {
                 title: '🏡 Propriedades',
-                body: text + '\\n\\nEscolha uma propriedade para comprar:',
+                body: text + '\n\nEscolha uma propriedade para comprar:',
                 buttonTitle: 'Ver propriedades',
                 sectionTitle: 'Disponíveis',
                 rows: propertyRows
@@ -10194,7 +10194,7 @@ Entre em contato com o dono do bot:
             }));
             await sendRpgNativeSelect(nazu, from, {
               title: '🏡 Comprar uma casa',
-              body: text + '\\n\\nToque em uma opção para iniciar a compra:',
+              body: text + '\n\nToque em uma opção para iniciar a compra:',
               buttonTitle: 'Escolher casa',
               sectionTitle: 'Casas disponíveis',
               rows: houseRows
@@ -10269,7 +10269,7 @@ Entre em contato com o dono do bot:
             if (decorationRows.length) {
               await sendRpgNativeSelect(nazu, from, {
                 title: '🎨 Decorações da casa',
-                body: text + '\\n\\nEscolha uma decoração para comprar:',
+                body: text + '\n\nEscolha uma decoração para comprar:',
                 buttonTitle: 'Escolher decoração',
                 sectionTitle: 'Decorações',
                 rows: decorationRows
@@ -23412,11 +23412,11 @@ ${prefix}${command} 1a0b5879-bc22-4f4a
       case 'setheadermenu':
         try {
           if (!isOwner) return reply("Este comando é apenas para o meu dono");
-          if (!q) return reply(`Uso: ${prefix + command} <texto>\n\nExemplo: ${prefix + command} ╭┈⊰ 🌸 『 *{botName}* 』\\n┊Olá, {userName}!\\n╰─┈┈┈┈┈◜❁◞┈┈┈┈┈─╯\n\n*Placeholders disponíveis:*\n{botName} - Nome do bot\n{userName} - Nome do usuário`);
+          if (!q) return reply(`Uso: ${prefix + command} <texto>\n\nExemplo: ${prefix + command} ╭┈⊰ 🌸 『 *{botName}* 』\n┊Olá, {userName}!\n╰─┈┈┈┈┈◜❁◞┈┈┈┈┈─╯\n\n*Placeholders disponíveis:*\n{botName} - Nome do bot\n{userName} - Nome do usuário`);
 
           const currentDesign = loadMenuDesign();
           // Processa quebras de linha explícitas
-          currentDesign.header = q.replace(/\\n/g, '\n');
+          currentDesign.header = q.replace(/\n/g, '\n');
 
           if (saveMenuDesign(currentDesign)) {
             await reply(`✅ Cabeçalho do menu definido com sucesso!\n\n*Preview:*\n${currentDesign.header.replace(/{botName}/g, nomebot).replace(/{userName}/g, pushname)}`);
@@ -23848,7 +23848,7 @@ ${prefix}addcmdvip menudown all`);
 
               // Padrão 4: Procura por qualquer ocorrência do prefixo seguido de palavra
               // Isso captura comandos mesmo que o formato do menu seja diferente
-              const genericPattern = new RegExp(`(?:^|\\s|\\n|\\r)${escapedPrefix}([a-zA-Z0-9_]+)(?:\\s*<[^>]*>)?(?:\\s|$|\\n|\\r)`, 'gm');
+              const genericPattern = new RegExp(`(?:^|\\s|\n|\\r)${escapedPrefix}([a-zA-Z0-9_]+)(?:\\s*<[^>]*>)?(?:\\s|$|\n|\\r)`, 'gm');
               while ((match = genericPattern.exec(menuText)) !== null) {
                 const cmd = match[1];
                 if (cmd && cmd.length > 0 &&
@@ -23871,7 +23871,7 @@ ${prefix}addcmdvip menudown all`);
 
               if (commands.size === 0) {
                 // Debug: mostra um trecho do menu para ajudar a identificar o problema
-                const menuPreview = menuText.substring(0, 500).replace(/\n/g, '\\n');
+                const menuPreview = menuText.substring(0, 500).replace(/\n/g, '\n');
                 console.log(`[DEBUG] Menu "${menuName}" gerado (primeiros 500 chars):`, menuPreview);
                 console.log(`[DEBUG] Prefix usado: "${prefix}"`);
                 return reply(`❌ Nenhum comando encontrado no menu "${menuName}"!\n\n*Debug:* Prefixo usado: "${prefix}"\nVerifique o console para mais detalhes.`);
