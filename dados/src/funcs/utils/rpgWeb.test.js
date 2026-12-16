@@ -115,6 +115,25 @@ test('portal binds one player to an active group and persists RPG actions', asyn
   const cooldown = portal.performAction(token, 'work', '');
   assert.equal(cooldown.success, false);
 
+  // Fabricação de ferramenta, compra e equipamento precisam refletir no estado persistido.
+  const craftingEconomy = db.loadEconomy();
+  const craftingPlayer = db.getEcoUser(craftingEconomy, userId);
+  craftingPlayer.materials = { ...(craftingPlayer.materials || {}), pedra: 10, ferro: 2 };
+  db.saveEconomy(craftingEconomy);
+  const craftedPickaxe = portal.performAction(token, 'craft', 'pickaxe_bronze');
+  assert.equal(craftedPickaxe.success, true);
+  const afterCraft = db.getEcoUser(db.loadEconomy(), userId);
+  assert.equal(afterCraft.tools.pickaxe.key, 'pickaxe_bronze');
+  assert.equal(afterCraft.materials.pedra, 0);
+
+  const boughtSword = portal.performAction(token, 'buy', 'espada_ferro', 1);
+  assert.equal(boughtSword.success, true);
+  const equippedSword = portal.performAction(token, 'equip', 'espada_ferro');
+  assert.equal(equippedSword.success, true);
+  const equipmentState = db.getEcoUser(db.loadEconomy(), userId);
+  assert.equal(equipmentState.equipment.weapon, 'espada_ferro');
+  assert.equal(equipmentState.inventory.espada_ferro, 0);
+
   const petEconomy = db.loadEconomy();
   const petPlayer = db.getEcoUser(petEconomy, userId);
   petPlayer.pets = [{ name: 'Lobo', type: 'lobo', level: 1, attack: 10, defense: 5, speed: 3, hp: 50, maxHp: 50, hunger: 100, equipment: {} }];
