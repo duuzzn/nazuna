@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadEconomy, getEcoUser, saveEconomy, addSkillXP, updateChallenge, updatePeriodChallenge, updateQuestProgress } from '../../utils/database.js';
+import { loadEconomy, getEcoUser, saveEconomy, addSkillXP, updateChallenge, updatePeriodChallenge, updateQuestProgress, applyShopBonuses, getActivePickaxe, getSkillBonus, PICKAXE_TIER_MULT, giveMaterial } from '../../utils/database.js';
 import { GRUPOS_DIR } from '../../utils/paths.js';
 
 function isRpgGroupActive(groupId) {
@@ -204,6 +204,59 @@ function performAction(token, action, key, quantity = 1) {
   me.ingredients = me.ingredients || {};
   me.cooldowns = me.cooldowns || {};
 
+
+  const bonuses = applyShopBonuses(me, econ);
+  if (action === 'fish') {
+    const cd = Number(me.cooldowns.fish) || 0;
+    if (now < cd) return fail('Aguarde '+Math.ceil((cd-now)/60000)+' min para pescar novamente.');
+    const base = 80 + Math.floor(Math.random()*121);
+    const bonus = Math.floor(base*((bonuses.fishBonus||0)+getSkillBonus(me,'fishing')));
+    const total = base+bonus, fishQty = 2+Math.floor(Math.random()*3);
+    me.wallet += total; me.cooldowns.fish = now+12*60*1000;
+    me.ingredients.peixe = (Number(me.ingredients.peixe)||0)+fishQty;
+    addSkillXP(me,'fishing',1); updateChallenge(me,'fish',1,true); updatePeriodChallenge(me,'fish',1,true);
+    me.stats=me.stats||{}; me.stats.totalFish=(me.stats.totalFish||0)+1; me.stats.fishCount=(me.stats.fishCount||0)+1;
+    return ok('Você pescou! +'+total+' moedas e +'+fishQty+' peixes.');
+  }
+  if (action === 'work') {
+    const cd=Number(me.cooldowns.work)||0;
+    if(now<cd) return fail('Aguarde '+Math.ceil((cd-now)/60000)+' min para trabalhar novamente.');
+    const base=150+Math.floor(Math.random()*151);
+    const bonus=Math.floor(base*((bonuses.workBonus||0)+getSkillBonus(me,'working')));
+    const total=base+bonus; me.wallet+=total; me.cooldowns.work=now+15*60*1000;
+    addSkillXP(me,'working',1); updateChallenge(me,'work',1,true); updatePeriodChallenge(me,'work',1,true);
+    me.stats=me.stats||{}; me.stats.totalWork=(me.stats.totalWork||0)+1; me.stats.workCount=(me.stats.workCount||0)+1;
+    return ok('Você trabalhou e recebeu '+total+' moedas.');
+  }
+  if (action === 'mine') {
+    const cd=Number(me.cooldowns.mine)||0;
+    if(now<cd) return fail('Aguarde '+Math.ceil((cd-now)/60000)+' min para minerar novamente.');
+    const pk=getActivePickaxe(me);
+    if(!pk) return fail('Você precisa de uma picareta equipada para minerar.');
+    if((Number(pk.dur)||0)<=0) return fail('Sua picareta está quebrada. Repare antes de minerar.');
+    const tierMult=PICKAXE_TIER_MULT[pk.tier]||1;
+    const base=100+Math.floor(Math.random()*101);
+    const bonus=Math.floor(Math.floor(base*tierMult)*((bonuses.mineBonus||0)+getSkillBonus(me,'mining')));
+    const total=Math.floor(base*tierMult)+bonus; me.wallet+=total;
+    const drops={pedra:2+Math.floor(Math.random()*3)};
+    if(pk.tier==='ferro'||pk.tier==='diamante'){
+      drops.ferro=(drops.ferro||0)+1+Math.floor(Math.random()*2);
+      drops.carvao=(Math.random()<0.4?1:0);
+    }
+    if(pk.tier==='diamante'){
+      drops.ferro=(drops.ferro||0)+(Math.random()<0.7?1:0);
+      drops.ouro=(Math.random()<0.3?1:0);
+      drops.carvao=(drops.carvao||0)+(Math.random()<0.6?1:0);
+      if(Math.random()<0.1)drops.diamante=1;
+    }
+    for(const [mat,qty] of Object.entries(drops)) if(qty>0) giveMaterial(me,mat,qty);
+    const before=pk.dur; pk.dur=Math.max(0,pk.dur-1);
+    me.tools=me.tools||{}; me.tools.pickaxe={...pk,max:pk.max??(pk.tier==='bronze'?20:pk.tier==='ferro'?60:pk.tier==='diamante'?150:pk.dur)};
+    me.cooldowns.mine=now+10*60*1000;
+    addSkillXP(me,'mining',1); updateChallenge(me,'mine',1,true); updatePeriodChallenge(me,'mine',1,true);
+    me.stats=me.stats||{}; me.stats.totalMine=(me.stats.totalMine||0)+1; me.stats.mineCount=(me.stats.mineCount||0)+1;
+    return ok('Você minerou e ganhou '+total+' moedas. Materiais: '+Object.entries(drops).filter(([,q])=>q>0).map(([k,q])=>k+' ×'+q).join(', ')+'. Picareta: '+pk.dur+'/'+me.tools.pickaxe.max+(pk.dur===0&&before>0?' (quebrou)':''));
+  }
   if (action === 'plant') {
     const seed = econ.seeds[key];
     if (!seed) return fail('Semente não encontrada.');
