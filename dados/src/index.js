@@ -23416,7 +23416,7 @@ ${prefix}${command} 1a0b5879-bc22-4f4a
       case 'setheadermenu':
         try {
           if (!isOwner) return reply("Este comando é apenas para o meu dono");
-          if (!q) return reply(`Uso: ${prefix + command} <texto>\n\nExemplo: ${prefix + command} ╭┈⊰ 🌸 『 *{botName}* 』\\n┊Olá, {userName}!\n╰─┈┈┈┈┈◜❁◞┈┈┈┈┈─╯\n\n*Placeholders disponíveis:*\n{botName} - Nome do bot\n{userName} - Nome do usuário`);
+          if (!q) return reply(`Uso: ${prefix + command} <texto>\n\nExemplo: ${prefix + command} ╭┈⊰ 🌸 『 *{botName}* 』\\n┊Olá, {userName}!\\n╰─┈┈┈┈┈◜❁◞┈┈┈┈┈─╯\n\n*Placeholders disponíveis:*\n{botName} - Nome do bot\n{userName} - Nome do usuário`);
 
           const currentDesign = loadMenuDesign();
           // Processa quebras de linha explícitas
@@ -23852,7 +23852,7 @@ ${prefix}addcmdvip menudown all`);
 
               // Padrão 4: Procura por qualquer ocorrência do prefixo seguido de palavra
               // Isso captura comandos mesmo que o formato do menu seja diferente
-              const genericPattern = new RegExp(`(?:^|\\s|\n|\\r)${escapedPrefix}([a-zA-Z0-9_]+)(?:\\s*<[^>]*>)?(?:\\s|$|\\n|\\r)`, 'gm');
+              const genericPattern = new RegExp(`(?:^|\\s|\\n|\\r)${escapedPrefix}([a-zA-Z0-9_]+)(?:\\s*<[^>]*>)?(?:\\s|$|\\n|\\r)`, 'gm');
               while ((match = genericPattern.exec(menuText)) !== null) {
                 const cmd = match[1];
                 if (cmd && cmd.length > 0 &&
