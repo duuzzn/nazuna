@@ -67,6 +67,20 @@ test('portal binds one player to an active group and persists RPG actions', asyn
   assert.equal(portal.publicState(token).economy.wallet, afterPropertyPurchase + 30);
   assert.equal(portal.publicState(token).properties.find(x => x.key === 'casa').owned, true);
 
+  const soloDungeon = portal.performAction(token, 'dungeon_solo', 'aranhas');
+  assert.equal(soloDungeon.success, true);
+  assert.match(soloDungeon.message, /Caverna das Aranhas/);
+  const dungeonCooldown = portal.performAction(token, 'dungeon_solo', 'aranhas');
+  assert.equal(dungeonCooldown.success, false);
+
+  const bossFight = portal.performAction(token, 'boss_fight', 'dragao_anciao');
+  assert.equal(bossFight.success, true);
+  assert.match(bossFight.message, /Dragão Ancião/);
+  const bossCooldown = portal.performAction(token, 'boss_fight', 'dragao_anciao');
+  assert.equal(bossCooldown.success, false);
+  assert.equal(portal.publicState(token).adventures.dungeons.length >= 2, true);
+  assert.equal(portal.publicState(token).adventures.bosses.length, 5);
+
   const latestEconomy = db.loadEconomy();
   const latestPlayer = db.getEcoUser(latestEconomy, userId);
   latestPlayer.quests = {
