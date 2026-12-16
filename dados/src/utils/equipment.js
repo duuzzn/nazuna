@@ -16,6 +16,10 @@ export function recalcEquipmentBonuses(user, shop = {}) {
     const item = shop[itemId];
     if (!item) continue;
     attack += item.attackBonus || 0;
+    if (slot === 'weapon') {
+      const enchantLevel = Math.max(0, Math.min(10, Number(user.enchantments?.[itemId]) || 0));
+      attack += enchantLevel * 5;
+    }
     defense += item.defenseBonus || 0;
     hp += item.hpBonus || 0;
   }
