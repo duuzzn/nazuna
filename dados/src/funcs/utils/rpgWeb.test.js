@@ -142,6 +142,22 @@ test('portal binds one player to an active group and persists RPG actions', asyn
   assert.equal(claimedLeveling.level, 2);
   assert.equal(claimedLeveling.xp, 100);
 
+  const clanCreate = portal.performAction(token, 'create_clan', 'Os Guardiões');
+  assert.equal(clanCreate.success, true);
+  const createdClan = portal.publicState(token).clanInfo;
+  assert.equal(createdClan.name, 'Os Guardiões');
+  assert.equal(createdClan.isLeader, true);
+  const inviteEconomy = db.loadEconomy();
+  inviteEconomy.clans[createdClan.id].pendingInvites = [secondUserId];
+  db.saveEconomy(inviteEconomy);
+  assert.equal(portal.publicState(secondToken).clanInvites.length, 1);
+  const acceptClanInvite = portal.performAction(secondToken, 'clan_accept', createdClan.id);
+  assert.equal(acceptClanInvite.success, true);
+  assert.equal(portal.publicState(secondToken).clanInfo.name, 'Os Guardiões');
+  const leaveClan = portal.performAction(secondToken, 'clan_leave', '');
+  assert.equal(leaveClan.success, true);
+  assert.equal(portal.publicState(secondToken).clanInfo, null);
+
   await fs.writeFile(groupFile, JSON.stringify({ modorpg: false }));
   assert.equal(portal.publicState(token), null);
   await fs.rm(databasePath, { recursive: true, force: true });
