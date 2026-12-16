@@ -15,17 +15,23 @@ function isRpgGroupActive(groupId) {
 }
 
 const TOKEN_TTL = 7 * 24 * 60 * 60 * 1000;
-const secret = process.env.NAZUNA_RPG_SECRET;
-if (!secret) console.warn('[RPG WEB] Defina NAZUNA_RPG_SECRET para assinar links do portal.');
+
+// Leia as variáveis no momento da operação, não durante o import do módulo.
+// Isso evita capturar configuração vazia caso ela seja carregada depois da inicialização.
+function getSecret() {
+  return String(process.env.NAZUNA_RPG_SECRET || '').trim();
+}
 
 function sign(payload) {
+  const secret = getSecret();
+  if (!secret) throw new Error('NAZUNA_RPG_SECRET não configurado no processo.');
   const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
-  if (!secret) throw new Error('NAZUNA_RPG_SECRET não configurado.');
   const sig = crypto.createHmac('sha256', secret).update(body).digest('base64url');
   return body + '.' + sig;
 }
 
 function verify(token) {
+  const secret = getSecret();
   if (!secret || typeof token !== 'string' || token.length > 2048) return null;
   const parts = token.split('.');
   if (parts.length !== 2) return null;
