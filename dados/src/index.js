@@ -23420,7 +23420,7 @@ ${prefix}${command} 1a0b5879-bc22-4f4a
 
           const currentDesign = loadMenuDesign();
           // Processa quebras de linha explícitas
-          currentDesign.header = q.replace(/\\n/g, '\\n');
+          currentDesign.header = q.replace(/\\n/g, '\n');
 
           if (saveMenuDesign(currentDesign)) {
             await reply(`✅ Cabeçalho do menu definido com sucesso!\n\n*Preview:*\n${currentDesign.header.replace(/{botName}/g, nomebot).replace(/{userName}/g, pushname)}`);
