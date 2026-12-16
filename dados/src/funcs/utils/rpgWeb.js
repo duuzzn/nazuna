@@ -155,6 +155,13 @@ function publicState(token) {
     until: Number(until) || 0,
     remainingMs: Math.max(0, (Number(until) || 0) - Date.now())
   })).filter(item => item.remainingMs > 0).slice(0, 30);
+  for (const [name, timestamp, duration] of [
+    ['Masmorra solo', u.lastDungeon, 2 * 60 * 60 * 1000],
+    ['Chefe', u.lastBoss, 4 * 60 * 60 * 1000]
+  ]) {
+    const until = (Number(timestamp) || 0) + duration;
+    if (until > Date.now()) cooldowns.push({ name, until, remainingMs: until - Date.now() });
+  }
   const stats = u.stats && typeof u.stats === 'object' ? u.stats : {};
   const visibleQuests = Array.isArray(u.quests?.daily) && u.quests.daily.length ? u.quests.daily : freshDailyQuests(player.id);
   const quests = visibleQuests.slice(0, 20).map(q => ({
@@ -211,6 +218,16 @@ function publicState(token) {
       requires: Object.entries(recipe?.requires || {}).map(([name,qty]) => ({name,qty:Number(qty)||0}))
     })).slice(0,100),
     cooldowns,
+    adventures: {
+      dungeons: SOLO_DUNGEONS.filter(dungeon => dungeon.diff <= Math.ceil((Number(u.level) || 1) / 5) + 1).map(dungeon => ({
+        id: dungeon.id, name: dungeon.name, emoji: dungeon.emoji, difficulty: dungeon.diff,
+        rewardMin: dungeon.reward[0], rewardMax: dungeon.reward[1], exp: dungeon.exp
+      })),
+      bosses: RPG_BOSSES.map(boss => ({
+        id: boss.id, name: boss.name, emoji: boss.emoji, hp: boss.hp, attack: boss.attack,
+        defense: boss.defense, reward: boss.reward, exp: boss.xp
+      }))
+    },
     challenges: [u.challenge, u.weeklyChallenge, u.monthlyChallenge].filter(Boolean).slice(0, 3).map(challenge => ({
       name: String(challenge.name || challenge.title || challenge.type || 'Desafio').slice(0, 80),
       progress: Number(challenge.progress) || 0,
