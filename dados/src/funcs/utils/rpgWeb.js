@@ -59,7 +59,7 @@ function getPlayer(token) {
   const econ = loadEconomy();
   const user = econ.users?.[access.uid];
   if (!user || typeof user !== 'object') return null;
-  return { id: access.uid, user: getEcoUser(econ, access.uid) };
+  return { id: access.uid, groupId: access.gid, user: getEcoUser(econ, access.uid) };
 }
 
 function entries(source, valueKey = 'qty') {
@@ -219,6 +219,20 @@ function publicState(token) {
       requires: Object.entries(recipe?.requires || {}).map(([name,qty]) => ({name,qty:Number(qty)||0}))
     })).slice(0,100),
     cooldowns,
+    groupDungeons: {
+      catalog: Object.entries(GROUP_DUNGEONS).map(([id,dungeon]) => ({
+        id, name:dungeon.name, emoji:dungeon.emoji, level:dungeon.level,
+        players:dungeon.players, reward:dungeon.reward, xp:dungeon.xp, boss:dungeon.boss,
+        unlocked:(Number(u.level)||1)>=dungeon.level
+      })),
+      parties: Object.entries(econ.dungeonParties || {}).filter(([,party]) => party?.groupId === player.groupId && party.status === 'waiting')
+        .slice(0,30).map(([id,party]) => ({
+          id: id.slice(-8), type:party.type, name:GROUP_DUNGEONS[party.type]?.name || party.type,
+          emoji:GROUP_DUNGEONS[party.type]?.emoji || '🏰', members:Number(party.members?.length)||0,
+          maxMembers:Number(party.maxMembers)||2, isLeader:party.leader === player.id,
+          mine:(party.members || []).includes(player.id), leader:party.leader === player.id
+        }))
+    },
     adventures: {
       dungeons: SOLO_DUNGEONS.filter(dungeon => dungeon.diff <= Math.ceil((Number(u.level) || 1) / 5) + 1).map(dungeon => ({
         id: dungeon.id, name: dungeon.name, emoji: dungeon.emoji, difficulty: dungeon.diff,
@@ -259,6 +273,13 @@ const SOLO_DUNGEONS = [
   { id:'dragao', name:'Covil do Dragão', diff:3, reward:[5000,10000], exp:500, emoji:'🐉' },
   { id:'demonio', name:'Fortaleza Demoníaca', diff:4, reward:[10000,20000], exp:1000, emoji:'👹' }
 ];
+const GROUP_DUNGEONS = {
+  floresta:{ emoji:'🌲', name:'Floresta Sombria', level:1, players:2, reward:5000, xp:200, boss:'🐺 Lobo Alfa' },
+  caverna:{ emoji:'🕳️', name:'Caverna Cristalina', level:5, players:3, reward:15000, xp:500, boss:'🦇 Morcego Gigante' },
+  ruinas:{ emoji:'🏚️', name:'Ruínas Antigas', level:10, players:3, reward:35000, xp:1000, boss:'💀 Esqueleto Rei' },
+  vulcao:{ emoji:'🌋', name:'Vulcão Ardente', level:20, players:4, reward:80000, xp:2500, boss:'🔥 Dragão de Fogo' },
+  abismo:{ emoji:'🕳️', name:'Abismo Profundo', level:35, players:4, reward:200000, xp:6000, boss:'👹 Demônio Ancião' }
+};
 const RPG_ARENAS = [
   { id:'bronze', name:'Bronze', minLevel:1, reward:[1000,3000], enemies:3 },
   { id:'prata', name:'Prata', minLevel:5, reward:[3000,7000], enemies:5 },
@@ -400,6 +421,81 @@ function performAction(token, action, key, quantity = 1) {
       return ok('Vitória na ' + dungeon.name + '! +' + reward.toLocaleString('pt-BR') + ' moedas, +' + dungeon.exp + ' EXP.' + (levels ? ' Você subiu ' + levels + ' nível(is)!' : ''));
     }
     return ok('Você foi derrotado na ' + dungeon.name + '. Não recebeu recompensa; a próxima tentativa estará disponível em 2 horas.');
+  }
+  if (action === 'party_create') {
+    const dungeon = GROUP_DUNGEONS[key];
+    if (!dungeon) return fail('Dungeon de grupo inválida.');
+    if ((Number(me.level)||1) < dungeon.level) return fail('Você precisa ser nível ' + dungeon.level + '+ para criar essa dungeon.');
+    econ.dungeonParties = econ.dungeonParties || {};
+    for (const party of Object.values(econ.dungeonParties)) {
+      if (party?.groupId === access.gid && (party.members || []).includes(access.uid)) return fail('Você já está em uma party neste grupo.');
+    }
+    const id = 'party_' + now + '_' + access.gid.replace(/\D/g,'').slice(-6);
+    econ.dungeonParties[id] = {
+      id, type:key, leader:access.uid, members:[access.uid], maxMembers:dungeon.players,
+      created:now, status:'waiting', groupId:access.gid
+    };
+    return ok('Party criada para ' + dungeon.name + '. ID: ' + id.slice(-8) + '. Convide outros jogadores do mesmo grupo para entrar.');
+  }
+  if (action === 'party_join') {
+    econ.dungeonParties = econ.dungeonParties || {};
+    const found = Object.entries(econ.dungeonParties).find(([id,party]) => id.endsWith(String(key).slice(-8)) && party?.groupId === access.gid && party.status === 'waiting');
+    if (!found) return fail('Party não encontrada neste grupo ou já iniciada.');
+    const [id,party] = found;
+    const dungeon = GROUP_DUNGEONS[party.type];
+    if (!dungeon) return fail('Tipo de dungeon inválido.');
+    if ((party.members || []).includes(access.uid)) return fail('Você já está nesta party.');
+    if ((party.members || []).length >= party.maxMembers) return fail('Party está cheia.');
+    if ((Number(me.level)||1) < dungeon.level) return fail('Você precisa ser nível ' + dungeon.level + '+ para entrar.');
+    for (const other of Object.values(econ.dungeonParties)) {
+      if (other?.groupId === access.gid && (other.members || []).includes(access.uid)) return fail('Você já está em outra party neste grupo.');
+    }
+    party.members.push(access.uid);
+    return ok('Você entrou na party de ' + dungeon.name + ' (' + party.members.length + '/' + party.maxMembers + ').');
+  }
+  if (action === 'party_leave') {
+    econ.dungeonParties = econ.dungeonParties || {};
+    const found = Object.entries(econ.dungeonParties).find(([,party]) => party?.groupId === access.gid && (party.members || []).includes(access.uid) && party.status === 'waiting');
+    if (!found) return fail('Você não está em uma party aguardando neste grupo.');
+    const [id,party] = found;
+    if (party.leader === access.uid) {
+      delete econ.dungeonParties[id];
+      return ok('Party encerrada pelo líder.');
+    }
+    party.members = party.members.filter(member => member !== access.uid);
+    return ok('Você saiu da party.');
+  }
+  if (action === 'party_start') {
+    econ.dungeonParties = econ.dungeonParties || {};
+    const found = Object.entries(econ.dungeonParties).find(([,party]) => party?.groupId === access.gid && party.leader === access.uid && party.status === 'waiting');
+    if (!found) return fail('Você não lidera uma party aguardando neste grupo.');
+    const [id,party] = found;
+    const dungeon = GROUP_DUNGEONS[party.type];
+    if (!dungeon || (party.members || []).length < 2) return fail('São necessários pelo menos 2 membros para iniciar.');
+    let totalPower = 0;
+    for (const member of party.members) {
+      const user = getEcoUser(econ, member);
+      totalPower += (Number(user.power)||100) + ((Number(user.level)||1)*10);
+    }
+    const bossPower = dungeon.level * 100 + dungeon.players * 50;
+    const chance = Math.min(95, Math.max(20, (totalPower / bossPower) * 50 + 25));
+    const victory = Math.random() * 100 < chance;
+    let message;
+    if (victory) {
+      const goldEach = Math.floor(dungeon.reward / party.members.length);
+      const xpEach = Math.floor(dungeon.xp / party.members.length);
+      for (const member of party.members) {
+        const user = getEcoUser(econ, member);
+        user.wallet = (Number(user.wallet)||0) + goldEach;
+        user.exp = (Number(user.exp)||0) + xpEach;
+        updateQuestProgress(user, 'dungeon', 1);
+      }
+      message = 'Vitória em ' + dungeon.name + '! Cada integrante recebeu ' + goldEach.toLocaleString('pt-BR') + ' moedas e ' + xpEach + ' EXP.';
+    } else {
+      message = 'Derrota em ' + dungeon.name + '. O grupo não recebeu recompensas desta vez.';
+    }
+    delete econ.dungeonParties[id];
+    return ok(message);
   }
   if (action === 'arena_fight') {
     const cooldown = 30 * 60 * 1000;
