@@ -218,6 +218,34 @@ function performAction(token, action, key, quantity = 1) {
     me.stats=me.stats||{}; me.stats.totalFish=(me.stats.totalFish||0)+1; me.stats.fishCount=(me.stats.fishCount||0)+1;
     return ok('Você pescou! +'+total+' moedas e +'+fishQty+' peixes.');
   }
+  if (action === 'explore') {
+    const cd=Number(me.cooldowns.explore)||0;
+    if(now<cd) return fail('Aguarde '+Math.ceil((cd-now)/60000)+' min para explorar novamente.');
+    const base=100+Math.floor(Math.random()*151);
+    const bonus=Math.floor(base*((bonuses.exploreBonus||0)+getSkillBonus(me,'exploring')));
+    const total=base+bonus; me.wallet+=total; me.cooldowns.explore=now+15*60*1000;
+    addSkillXP(me,'exploring',1); updateChallenge(me,'explore',1,true); updatePeriodChallenge(me,'explore',1,true);
+    me.stats=me.stats||{}; me.stats.totalExplore=(me.stats.totalExplore||0)+1; me.stats.exploreCount=(me.stats.exploreCount||0)+1;
+    const drops={};
+    if(Math.random()<0.6)drops.madeira=1+Math.floor(Math.random()*3);
+    if(Math.random()<0.3)drops.corda=1;
+    if(Math.random()<0.4)drops.linha=1+Math.floor(Math.random()*2);
+    if(Math.random()<0.2)drops.cristal=1;
+    for(const [mat,qty] of Object.entries(drops))giveMaterial(me,mat,qty);
+    return ok('Você explorou! +'+total+' moedas. Materiais: '+(Object.entries(drops).map(([k,v])=>k+' ×'+v).join(', ')||'nenhum')+'.');
+  }
+  if (action === 'hunt') {
+    const cd=Number(me.cooldowns.hunt)||0;
+    if(now<cd) return fail('Aguarde '+Math.ceil((cd-now)/60000)+' min para caçar novamente.');
+    const base=22+Math.floor(Math.random()*34);
+    const bonus=Math.floor(base*((bonuses.huntBonus||0)+getSkillBonus(me,'hunting'))*0.4);
+    const total=base+bonus; me.wallet+=total; me.cooldowns.hunt=now+22*60*1000;
+    addSkillXP(me,'hunting',1); updateChallenge(me,'hunt',1,true); updatePeriodChallenge(me,'hunt',1,true);
+    me.ingredients.carne=(Number(me.ingredients.carne)||0)+1+(Math.random()<0.25?1:0);
+    const drops={}; if(Math.random()<0.5)drops.couro=1+Math.floor(Math.random()*2);
+    for(const [mat,qty] of Object.entries(drops))giveMaterial(me,mat,qty);
+    return ok('Você caçou! +'+total+' moedas, carne adicionada e materiais: '+(Object.entries(drops).map(([k,v])=>k+' ×'+v).join(', ')||'nenhum')+'.');
+  }
   if (action === 'work') {
     const cd=Number(me.cooldowns.work)||0;
     if(now<cd) return fail('Aguarde '+Math.ceil((cd-now)/60000)+' min para trabalhar novamente.');
