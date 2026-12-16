@@ -450,7 +450,8 @@ function performAction(token, action, key, quantity = 1) {
     if (me.wallet < cost) return fail('Você precisa de 20.000 moedas para criar um clã.');
     me.wallet -= cost;
     econ.clans = econ.clans || {};
-    const nextId = Math.max(1, Number(econ.clanCounter) || 1);
+    let nextId = Math.max(1, Number(econ.clanCounter) || 1);
+    while (econ.clans['clan_' + nextId]) nextId++;
     econ.clanCounter = nextId + 1;
     const id = 'clan_' + nextId;
     econ.clans[id] = { id, name, leader:access.uid, members:[access.uid], pendingInvites:[], createdAt:now };
