@@ -6396,7 +6396,7 @@ Entre em contato com o dono do bot:
       case 'rpgweb': {
         try {
           const link = rpgWeb.createLink(sender);
-          await reply('⚔️ *SEU PORTAL RPG ESTÁ PRONTO!*\\n\\nAcesse seu personagem pelo link individual:\\n' + link + '\\n\\n🔒 Não compartilhe esse link: ele dá acesso aos dados do seu personagem.\\n⏳ O link expira em 7 dias. Use #rpglink para gerar outro.');
+          await reply('⚔️ *SEU PORTAL RPG ESTÁ PRONTO!*\n\nAcesse seu personagem pelo link individual:\n' + link + '\n\n🔒 Não compartilhe esse link: ele dá acesso aos dados do seu personagem.\n⏳ O link expira em 7 dias. Use #rpglink para gerar outro.');
         } catch (error) {
           console.error('[RPG WEB] Falha ao gerar link:', error);
           await reply('❌ Não consegui gerar seu portal. O administrador precisa configurar NAZUNA_PUBLIC_URL e NAZUNA_RPG_SECRET no Railway.');
