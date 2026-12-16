@@ -303,6 +303,25 @@ test('portal binds one player to an active group and persists RPG actions', asyn
   assert.equal(portal.publicState(token).classCatalog.find(item => item.id === 'paladino').selected, true);
   const invalidClass = portal.performAction(token, 'set_class', 'rei-demonio');
   assert.equal(invalidClass.success, false);
+  // O Ladino aplica +15% ao lucro de crime; RNG controlado para resultado reproduzível.
+  const rogueSetup = db.loadEconomy();
+  const roguePlayer = db.getEcoUser(rogueSetup, userId);
+  roguePlayer.classe = 'ladino';
+  roguePlayer.classeBonuses = { attack:12, luck:20 };
+  roguePlayer.wallet = 0;
+  roguePlayer.cooldowns = {};
+  db.saveEconomy(rogueSetup);
+  const originalRandom = Math.random;
+  let rogueCrime;
+  try {
+    Math.random = () => 0;
+    rogueCrime = portal.performAction(token, 'crime', '');
+  } finally {
+    Math.random = originalRandom;
+  }
+  assert.equal(rogueCrime.success, true);
+  assert.match(rogueCrime.message, /46 moedas/);
+  assert.equal(db.getEcoUser(db.loadEconomy(), userId).wallet, 46);
 
   // A coleta de propriedades deve falhar sem cobrar parcialmente quando falta saldo.
   const beforeFailedCollection = db.loadEconomy();
