@@ -78,6 +78,13 @@ test('portal binds one player to an active group and persists RPG actions', asyn
   assert.match(bossFight.message, /Dragão Ancião/);
   const bossCooldown = portal.performAction(token, 'boss_fight', 'dragao_anciao');
   assert.equal(bossCooldown.success, false);
+
+  const arenaFight = portal.performAction(token, 'arena_fight', 'bronze');
+  assert.equal(arenaFight.success, true);
+  assert.match(arenaFight.message, /Arena Bronze/);
+  const arenaCooldown = portal.performAction(token, 'arena_fight', 'bronze');
+  assert.equal(arenaCooldown.success, false);
+  assert.equal(portal.publicState(token).adventures.arenas.some(x => x.id === 'bronze'), true);
   assert.equal(portal.publicState(token).adventures.dungeons.length >= 2, true);
   assert.equal(portal.publicState(token).adventures.bosses.length, 5);
 
