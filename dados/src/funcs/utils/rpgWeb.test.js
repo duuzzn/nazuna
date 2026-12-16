@@ -22,6 +22,16 @@ test('portal binds one player to an active group and persists RPG actions', asyn
   const db = await import('../../utils/database.js');
   const portal = await import('./rpgWeb.js');
 
+  // Garante que nenhum botão visível aponta para uma ação inexistente no backend.
+  const pageHtml = await fs.readFile(new URL('../../assets/htmls/rpg.html', import.meta.url), 'utf8');
+  const portalSource = await fs.readFile(new URL('./rpgWeb.js', import.meta.url), 'utf8');
+  const uiActions = [...pageHtml.matchAll(/data-action=["']([^"']+)["']/g)].map(match => match[1]);
+  const backendActions = new Set([...portalSource.matchAll(/action\\s*===\\s*['"]([^'"]+)['"]/g)].map(match => match[1]));
+  assert.ok(uiActions.length > 0, 'A página precisa expor ações jogáveis.');
+  for (const action of uiActions) {
+    assert.ok(backendActions.has(action), 'Ação da interface sem implementação: ' + action);
+  }
+
   const economy = db.loadEconomy();
   const player = db.getEcoUser(economy, userId);
   player.wallet = 100000;
