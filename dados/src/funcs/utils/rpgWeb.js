@@ -47,6 +47,11 @@ function createLink(userId, groupId) {
   const uid = String(userId || '').trim();
   if (!uid || uid.length > 160 || !uid.includes('@')) throw new Error('Identificador de jogador inválido.');
   if (!isRpgGroupActive(groupId)) throw new Error('Ative o Modo RPG em um grupo e gere o link por lá.');
+  const econ = loadEconomy();
+  if (!econ.users?.[uid]) {
+    getEcoUser(econ, uid);
+    if (!saveEconomy(econ)) throw new Error('Não foi possível inicializar seu personagem RPG.');
+  }
   const token = sign({ uid, gid: groupId, exp: Date.now() + TOKEN_TTL, nonce: crypto.randomBytes(8).toString('hex') });
   const base = (process.env.NAZUNA_PUBLIC_URL || (process.env.RAILWAY_PUBLIC_DOMAIN ? 'https://' + process.env.RAILWAY_PUBLIC_DOMAIN : '')).replace(/\/$/, '');
   if (!base) throw new Error('URL pública não configurada. Defina NAZUNA_PUBLIC_URL no Railway.');
