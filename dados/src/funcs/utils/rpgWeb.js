@@ -75,6 +75,7 @@ function publicState(token) {
     hunger: Number(p.hunger) || 0, mood: Number(p.mood) || 0,
     wins: Number(p.wins) || 0, losses: Number(p.losses) || 0
   }));
+  const stats = u.stats && typeof u.stats === 'object' ? u.stats : {};
   const quests = Array.isArray(u.quests?.daily) ? u.quests.daily.slice(0, 20).map(q => ({
     name: q.name || q.id || 'Missão', progress: Number(q.progress) || 0,
     goal: Number(q.goal) || 0, reward: Number(q.reward) || 0,
@@ -104,10 +105,10 @@ function publicState(token) {
     properties: entries(u.properties, 'level'),
     pets, quests,
     stats: {
-      totalWork: Number(u.totalWork) || 0, totalMine: Number(u.totalMine) || 0,
-      totalFish: Number(u.totalFish) || 0, totalHunt: Number(u.totalHunt) || 0,
-      totalExplore: Number(u.totalExplore) || 0, totalCrime: Number(u.totalCrime) || 0,
-      battlesWon: Number(u.battlesWon) || 0, battlesLost: Number(u.battlesLost) || 0,
+      totalWork: Number(stats.totalWork ?? u.totalWork) || 0, totalMine: Number(stats.totalMine ?? u.totalMine) || 0,
+      totalFish: Number(stats.totalFish ?? u.totalFish) || 0, totalHunt: Number(stats.totalHunt ?? u.totalHunt) || 0,
+      totalExplore: Number(stats.totalExplore ?? u.totalExplore) || 0, totalCrime: Number(stats.totalCrime ?? u.totalCrime ?? stats.totalCrimes) || 0,
+      battlesWon: Number(stats.battlesWon ?? u.battlesWon) || 0, battlesLost: Number(stats.battlesLost ?? u.battlesLost) || 0,
       achievements: Object.keys(u.achievements || {}).length, reputation: Number(u.reputation?.points) || 0,
       streak: Number(u.streak?.count) || 0
     }
