@@ -262,6 +262,16 @@ test('portal binds one player to an active group and persists RPG actions', asyn
   assert.equal(startParty.success, true);
   assert.equal(portal.publicState(token).groupDungeons.parties.length, 0);
 
+  // Alguns ambientes do WhatsApp entregam o ID do grupo sem o sufixo numérico após o hífen.
+  const alternateGroupId = '123456789012345@g.us';
+  await fs.writeFile(path.join(groupsPath, alternateGroupId + '.json'), JSON.stringify({ modorpg: true }));
+  const alternateGroupLink = portal.createLink('5511666666666@s.whatsapp.net', alternateGroupId);
+  const alternateGroupToken = new URL(alternateGroupLink).pathname.split('/').pop();
+  assert.ok(alternateGroupToken);
+  assert.equal(portal.publicState(alternateGroupToken).profile.globalLevel, 1);
+  await fs.writeFile(path.join(groupsPath, alternateGroupId + '.json'), JSON.stringify({ modorpg: false }));
+  assert.equal(portal.publicState(alternateGroupToken), null);
+
   const otherGroupId = '98765-43210@g.us';
   await fs.writeFile(path.join(groupsPath, otherGroupId + '.json'), JSON.stringify({ modorpg: true }));
   const thirdUserId = '5511777777777@s.whatsapp.net';
