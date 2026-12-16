@@ -81,10 +81,14 @@ const DAILY_QUESTS = [
   { id:'cook_5', name:'👨‍🍳 Cozinhar 5 receitas', reward:4000, exp:180, progress:0, goal:5, claimed:false },
   { id:'train_pet', name:'🐾 Treinar pet 5 vezes', reward:6000, exp:250, progress:0, goal:5, claimed:false }
 ];
-function freshDailyQuests() {
-  return [...DAILY_QUESTS].sort(() => Math.random() - 0.5).slice(0, 3).map(q => ({...q}));
+function freshDailyQuests(userId = '', now = Date.now()) {
+  const day = new Date(now).toISOString().slice(0, 10);
+  return [...DAILY_QUESTS]
+    .map(q => ({q, rank:crypto.createHash('sha256').update(String(userId)+'|'+day+'|'+q.id).digest('hex')}))
+    .sort((a,b) => a.rank.localeCompare(b.rank))
+    .slice(0, 3).map(item => ({...item.q}));
 }
-function ensureDailyQuests(user, now = Date.now()) {
+function ensureDailyQuests(user, userId, now = Date.now()) {
   user.quests = user.quests && typeof user.quests === 'object' ? user.quests : {daily:[],lastReset:now};
   if (!Array.isArray(user.quests.daily)) user.quests.daily = [];
   const lastReset = Number(user.quests.lastReset) || now;
@@ -92,7 +96,7 @@ function ensureDailyQuests(user, now = Date.now()) {
     user.quests.daily = [];
     user.quests.lastReset = now;
   }
-  if (user.quests.daily.length === 0) user.quests.daily = freshDailyQuests();
+  if (user.quests.daily.length === 0) user.quests.daily = freshDailyQuests(userId, now);
   user.quests.daily.forEach(q => { if (q.claimed === undefined) q.claimed = false; });
   return user.quests.daily;
 }
@@ -152,7 +156,7 @@ function publicState(token) {
     remainingMs: Math.max(0, (Number(until) || 0) - Date.now())
   })).filter(item => item.remainingMs > 0).slice(0, 30);
   const stats = u.stats && typeof u.stats === 'object' ? u.stats : {};
-  const visibleQuests = Array.isArray(u.quests?.daily) && u.quests.daily.length ? u.quests.daily : freshDailyQuests();
+  const visibleQuests = Array.isArray(u.quests?.daily) && u.quests.daily.length ? u.quests.daily : freshDailyQuests(player.id);
   const quests = visibleQuests.slice(0, 20).map(q => ({
     name: q.name || q.id || 'Missão', progress: Number(q.progress) || 0,
     goal: Number(q.goal) || 0, reward: Number(q.reward) || 0,
@@ -263,7 +267,7 @@ function performAction(token, action, key, quantity = 1) {
 
 
   const bonuses = applyShopBonuses(me, econ);
-  ensureDailyQuests(me, now);
+  ensureDailyQuests(me, access.uid, now);
   const applyPetDegradation = pets => {
     let changed = false;
     for (const pet of pets) {
