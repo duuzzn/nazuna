@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadEconomy, getEcoUser } from '../../utils/database.js';
+import { loadEconomy, getEcoUser, saveEconomy, addSkillXP, updateChallenge, updatePeriodChallenge, updateQuestProgress } from '../../utils/database.js';
 import { GRUPOS_DIR } from '../../utils/paths.js';
 
 function isRpgGroupActive(groupId) {
@@ -162,5 +162,101 @@ function publicState(token) {
   };
 }
 
-export { createLink, publicState };
-export default { createLink, publicState };
+
+
+const DEFAULT_SEEDS = {
+  trigo:{name:'🌾 Trigo',cost:20,growTime:300000,yield:{trigo:3}},
+  cenoura:{name:'🥕 Cenoura',cost:15,growTime:240000,yield:{cenoura:2}},
+  batata:{name:'🥔 Batata',cost:15,growTime:240000,yield:{batata:2}},
+  tomate:{name:'🍅 Tomate',cost:18,growTime:360000,yield:{tomate:3}},
+  alface:{name:'🥬 Alface',cost:12,growTime:180000,yield:{alface:2}},
+  milho:{name:'🌽 Milho',cost:25,growTime:420000,yield:{milho:4}},
+  arroz:{name:'🌾 Arroz',cost:22,growTime:480000,yield:{arroz:4}},
+  cana:{name:'🌿 Cana-de-açúcar',cost:30,growTime:600000,yield:{acucar:5}},
+  galinha:{name:'🐔 Galinha',cost:35,growTime:900000,yield:{ovo:2}},
+  vaca:{name:'🐄 Vaca',cost:50,growTime:1200000,yield:{queijo:3}}
+};
+const DEFAULT_RECIPES = {
+  pao:{name:'🍞 Pão',requires:{trigo:3},gold:10,sellPrice:50,energy:10},
+  sopa:{name:'🍲 Sopa',requires:{cenoura:2,batata:2},gold:15,sellPrice:80,energy:20},
+  salada:{name:'🥗 Salada',requires:{alface:2,tomate:2},gold:12,sellPrice:60,energy:15},
+  bolo:{name:'🍰 Bolo',requires:{trigo:5,ovo:3},gold:25,sellPrice:120,energy:30},
+  pizza:{name:'🍕 Pizza',requires:{trigo:4,tomate:3,queijo:2},gold:35,sellPrice:150,energy:40},
+  hamburguer:{name:'🍔 Hambúrguer',requires:{carne:2,trigo:3,alface:1},gold:40,sellPrice:180,energy:50},
+  sushi:{name:'🍣 Sushi',requires:{peixe:4,arroz:3},gold:50,sellPrice:200,energy:45},
+  macarrao:{name:'🍝 Macarrão',requires:{trigo:3,tomate:2},gold:20,sellPrice:90,energy:25}
+};
+
+function performAction(token, action, key, quantity = 1) {
+  const access = verify(token);
+  if (!access) return { success:false, error:'Link inválido, expirado ou modo RPG desativado.' };
+  const econ = loadEconomy();
+  const me = getEcoUser(econ, access.uid);
+  const now = Date.now();
+  const fail = error => ({ success:false, error });
+  const ok = message => {
+    if (!saveEconomy(econ)) return fail('Não foi possível salvar seu progresso. Tente novamente.');
+    return { success:true, message };
+  };
+  if (!econ.seeds) econ.seeds = { ...DEFAULT_SEEDS };
+  if (!econ.cookingRecipes) econ.cookingRecipes = { ...DEFAULT_RECIPES };
+  me.wallet = Number(me.wallet) || 0;
+  me.ingredients = me.ingredients || {};
+  me.cooldowns = me.cooldowns || {};
+
+  if (action === 'plant') {
+    const seed = econ.seeds[key];
+    if (!seed) return fail('Semente não encontrada.');
+    me.farm = me.farm || { plots:[], maxPlots:4, lastExpansion:0 };
+    me.farm.plots = Array.isArray(me.farm.plots) ? me.farm.plots : [];
+    if (me.farm.plots.length >= (Number(me.farm.maxPlots) || 4)) return fail('Todos os terrenos estão ocupados.');
+    if (me.wallet < seed.cost) return fail('Moedas insuficientes para plantar.');
+    me.wallet -= seed.cost;
+    me.farm.plots.push({ seed:key, plantedAt:now, readyAt:now + seed.growTime });
+    addSkillXP(me,'farming',1); updateChallenge(me,'plant',1,true); updatePeriodChallenge(me,'plant',1,true);
+    return ok('Semente plantada. Volte quando estiver pronta para colher.');
+  }
+  if (action === 'harvest') {
+    me.farm = me.farm || { plots:[], maxPlots:4, lastExpansion:0 };
+    const plots = Array.isArray(me.farm.plots) ? me.farm.plots : [];
+    const ready = plots.filter(plot => Number(plot.readyAt) <= now && econ.seeds?.[plot.seed]);
+    if (!ready.length) return fail(plots.length ? 'Ainda não há planta pronta para colher.' : 'Você não tem nada plantado.');
+    for (const plot of ready) for (const [item, qty] of Object.entries(econ.seeds[plot.seed].yield || {})) me.ingredients[item] = (Number(me.ingredients[item]) || 0) + Number(qty);
+    me.farm.plots = plots.filter(plot => Number(plot.readyAt) > now);
+    addSkillXP(me,'farming',ready.length*2); updateChallenge(me,'harvest',ready.length,true); updatePeriodChallenge(me,'harvest',ready.length,true); updateQuestProgress(me,'gather',ready.length);
+    return ok(ready.length+' terreno(s) colhido(s). Ingredientes adicionados ao inventário.');
+  }
+  if (action === 'cook') {
+    const recipe = econ.cookingRecipes[key];
+    if (!recipe) return fail('Receita não encontrada.');
+    if (now < (Number(me.cooldowns.cook) || 0)) return fail('Cozinha em espera. Aguarde o tempo de recarga.');
+    if (me.wallet < recipe.gold) return fail('Moedas insuficientes.');
+    for (const [item, qty] of Object.entries(recipe.requires || {})) if ((Number(me.ingredients[item]) || 0) < qty) return fail('Ingredientes insuficientes: '+item+' ×'+qty+'.');
+    me.wallet -= recipe.gold;
+    for (const [item, qty] of Object.entries(recipe.requires || {})) me.ingredients[item] -= qty;
+    me.cookedFood = me.cookedFood || {}; me.cookedFood[key] = (Number(me.cookedFood[key]) || 0) + 1;
+    addSkillXP(me,'cooking',2); updateChallenge(me,'cook',1,true); updatePeriodChallenge(me,'cook',1,true); updateQuestProgress(me,'cook',1);
+    me.cooldowns.cook = now + 3*60*1000;
+    return ok(recipe.name+' preparado com sucesso.');
+  }
+  if (action === 'eat') {
+    const recipe = econ.cookingRecipes?.[key];
+    me.cookedFood = me.cookedFood || {};
+    if (!recipe || (Number(me.cookedFood[key]) || 0) < 1) return fail('Você não tem essa comida preparada.');
+    me.cookedFood[key]--; me.energy = (Number(me.energy) || 0) + (Number(recipe.energy) || 0);
+    addSkillXP(me,'cooking',1);
+    return ok('Você comeu '+recipe.name+' e recuperou '+recipe.energy+' de energia.');
+  }
+  if (action === 'sell_food') {
+    const recipe = econ.cookingRecipes?.[key];
+    const qty = Math.max(1, Math.min(99, Math.floor(Number(quantity) || 1)));
+    me.cookedFood = me.cookedFood || {};
+    if (!recipe || (Number(me.cookedFood[key]) || 0) < qty) return fail('Quantidade de comida insuficiente.');
+    me.cookedFood[key] -= qty; const total = Number(recipe.sellPrice) * qty; me.wallet += total;
+    return ok('Venda concluída: '+qty+' × '+recipe.name+' por '+total+' moedas.');
+  }
+  return fail('Ação não permitida.');
+}
+
+export { createLink, publicState, performAction };
+export default { createLink, publicState, performAction };
