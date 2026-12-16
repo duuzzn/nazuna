@@ -284,6 +284,26 @@ test('portal binds one player to an active group and persists RPG actions', asyn
   assert.equal(leaveClan.success, true);
   assert.equal(portal.publicState(secondToken).clanInfo, null);
 
+  // Seleção de classe: primeira escolha grátis, troca custa 50 mil e bônus são expostos.
+  const classEconomy = db.loadEconomy();
+  const classPlayer = db.getEcoUser(classEconomy, userId);
+  classPlayer.classe = null;
+  classPlayer.classeBonuses = {};
+  classPlayer.wallet = 100000;
+  db.saveEconomy(classEconomy);
+  const firstClass = portal.performAction(token, 'set_class', 'guerreiro');
+  assert.equal(firstClass.success, true);
+  assert.equal(db.getEcoUser(db.loadEconomy(), userId).wallet, 100000);
+  assert.equal(portal.publicState(token).profile.className, 'guerreiro');
+  assert.equal(portal.publicState(token).profile.classBonuses.attack, 20);
+  const switchClass = portal.performAction(token, 'set_class', 'paladino');
+  assert.equal(switchClass.success, true);
+  assert.equal(db.getEcoUser(db.loadEconomy(), userId).wallet, 50000);
+  assert.equal(portal.publicState(token).profile.classBonuses.defense, 25);
+  assert.equal(portal.publicState(token).classCatalog.find(item => item.id === 'paladino').selected, true);
+  const invalidClass = portal.performAction(token, 'set_class', 'rei-demonio');
+  assert.equal(invalidClass.success, false);
+
   // A coleta de propriedades deve falhar sem cobrar parcialmente quando falta saldo.
   const beforeFailedCollection = db.loadEconomy();
   const failedCollectionPlayer = db.getEcoUser(beforeFailedCollection, userId);
