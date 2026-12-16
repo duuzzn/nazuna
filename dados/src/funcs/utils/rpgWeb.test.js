@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { createServer } from 'node:http';
+import { createRpgHttpHandler } from './rpgHttp.js';
 
 test('portal binds one player to an active group and persists RPG actions', async () => {
   const databasePath = await fs.mkdtemp(path.join(os.tmpdir(), 'nazuna-rpg-test-'));
@@ -32,6 +34,78 @@ test('portal binds one player to an active group and persists RPG actions', asyn
   assert.ok(token);
   assert.equal(portal.publicState(token).profile.globalLevel, 1);
   assert.equal(portal.publicState(token + 'tampered'), null);
+
+  // Exercita as rotas HTTP reais em servidor local isolado, sem iniciar o bot/WhatsApp.
+  const httpHandler = createRpgHttpHandler({
+    rpgWeb: portal,
+    rpgPagePath: 'unused-in-test',
+    readPage: async () => '<!doctype html><title>Portal RPG Teste</title>'
+  });
+  const httpServer = createServer(async (req, res) => {
+    try {
+      if (!(await httpHandler(req, res))) {
+        res.writeHead(404);
+        res.end();
+      }
+    } catch {
+      res.writeHead(500);
+      res.end();
+    }
+  });
+  await new Promise((resolve) => httpServer.listen(0, '127.0.0.1', resolve));
+  const httpAddress = httpServer.address();
+  const httpBase = 'http://127.0.0.1:' + httpAddress.port;
+  try {
+    const pageResponse = await fetch(httpBase + '/rpg/' + token);
+    assert.equal(pageResponse.status, 200);
+    assert.match(await pageResponse.text(), /Portal RPG Teste/);
+    assert.equal(pageResponse.headers.get('cache-control'), 'no-store');
+
+    const apiResponse = await fetch(httpBase + '/api/rpg/' + token);
+    assert.equal(apiResponse.status, 200);
+    assert.equal((await apiResponse.json()).profile.globalLevel, 1);
+
+    const invalidTokenResponse = await fetch(httpBase + '/api/rpg/' + token + 'tampered');
+    assert.equal(invalidTokenResponse.status, 401);
+
+    const blockedOriginResponse = await fetch(httpBase + '/api/rpg/' + token + '/action', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: 'https://evil.example' },
+      body: JSON.stringify({ action: 'explore' })
+    });
+    assert.equal(blockedOriginResponse.status, 403);
+
+    const blockedFetchSiteResponse = await fetch(httpBase + '/api/rpg/' + token + '/action', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'sec-fetch-site': 'cross-site' },
+      body: JSON.stringify({ action: 'explore' })
+    });
+    assert.equal(blockedFetchSiteResponse.status, 403);
+
+    const invalidJsonResponse = await fetch(httpBase + '/api/rpg/' + token + '/action', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{invalid'
+    });
+    assert.equal(invalidJsonResponse.status, 400);
+
+    const largeBodyResponse = await fetch(httpBase + '/api/rpg/' + token + '/action', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action: 'explore', key: 'x'.repeat(3000) })
+    });
+    assert.equal(largeBodyResponse.status, 413);
+
+    const actionResponse = await fetch(httpBase + '/api/rpg/' + token + '/action', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: httpBase, 'sec-fetch-site': 'same-origin' },
+      body: JSON.stringify({ action: 'explore' })
+    });
+    assert.equal(actionResponse.status, 200);
+    assert.equal((await actionResponse.json()).success, true);
+  } finally {
+    await new Promise((resolve, reject) => httpServer.close((error) => error ? reject(error) : resolve()));
+  }
 
   const beforeWork = portal.publicState(token).economy.wallet;
   const work = portal.performAction(token, 'work', '');
