@@ -2,13 +2,13 @@ import crypto from 'node:crypto';
 import { loadEconomy, getEcoUser } from '../../utils/database.js';
 
 const TOKEN_TTL = 7 * 24 * 60 * 60 * 1000;
-const secret = process.env.NAZUNA_RPG_SECRET || process.env.NAZUNA_PUBLIC_URL || process.env.RAILWAY_PUBLIC_DOMAIN;
+const secret = process.env.NAZUNA_RPG_SECRET;
 if (!secret) console.warn('[RPG WEB] Defina NAZUNA_RPG_SECRET para assinar links do portal.');
 
 function sign(payload) {
   const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
-  const key = secret || 'nazuna-rpg-temporary-' + process.pid;
-  const sig = crypto.createHmac('sha256', key).update(body).digest('base64url');
+  if (!secret) throw new Error('NAZUNA_RPG_SECRET não configurado.');
+  const sig = crypto.createHmac('sha256', secret).update(body).digest('base64url');
   return body + '.' + sig;
 }
 function verify(token) {
