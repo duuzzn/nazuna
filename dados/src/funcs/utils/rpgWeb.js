@@ -261,12 +261,29 @@ function performAction(token, action, key, quantity = 1) {
     if (now - (Number(me.quests.lastReset) || now) > 86400000) {
       me.quests.daily = [];
       me.quests.lastReset = now;
-      return fail('As missões diárias foram reiniciadas. Atualize a página e confira as novas missões.');
+      saveEconomy(econ);
+      return fail('As missões diárias foram reiniciadas. Atualize a página para ver as novas missões.');
+    }
+    me.streak = me.streak && typeof me.streak === 'object' ? me.streak : { current: 0, rewards: [] };
+    if (!Array.isArray(me.streak.rewards)) me.streak.rewards = [];
+    const streakRewards = [
+      { days: 7, amount: 10000 },
+      { days: 15, amount: 25000 },
+      { days: 30, amount: 100000 },
+      { days: 60, amount: 500000 }
+    ];
+    let streakTotal = 0;
+    for (const reward of streakRewards) {
+      if ((Number(me.streak.current) || 0) >= reward.days && !me.streak.rewards.includes(reward.days)) {
+        me.wallet += reward.amount;
+        me.streak.rewards.push(reward.days);
+        streakTotal += reward.amount;
+      }
     }
     const available = me.quests.daily.filter(q => Number(q.progress) >= Number(q.goal) && !q.claimed);
-    if (!available.length) return fail('Você não tem missões completas para resgatar.');
     const total = available.reduce((sum,q) => sum + Math.max(0, Number(q.reward) || 0), 0);
     const expTotal = available.reduce((sum,q) => sum + Math.max(0, Number(q.exp) || 0), 0);
+    if (!available.length && !streakTotal) return fail('Você não tem recompensas de missões ou streak para resgatar.');
     me.wallet += total;
     if (expTotal > 0) {
       const levelingData = loadLevelingSafe();
@@ -275,7 +292,8 @@ function performAction(token, action, key, quantity = 1) {
       saveLevelingSafe(levelingData);
     }
     for (const quest of available) quest.claimed = true;
-    return ok('Recompensas de '+available.length+' missão(ões) resgatadas: '+total.toLocaleString('pt-BR')+' moedas e '+expTotal+' EXP.');
+    saveEconomy(econ);
+    return ok('Recompensas resgatadas: '+total.toLocaleString('pt-BR')+' moedas de missões, '+streakTotal.toLocaleString('pt-BR')+' moedas de streak e '+expTotal+' EXP.');
   }
   if (action === 'feed_pet' || action === 'train_pet') {
     me.pets = Array.isArray(me.pets) ? me.pets : [];
