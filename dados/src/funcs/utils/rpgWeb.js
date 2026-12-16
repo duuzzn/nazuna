@@ -197,7 +197,7 @@ function publicState(token) {
     farm, cookedFood, seeds, cookingRecipes,
     shop: Object.entries(econ.shop || {}).map(([key,item]) => ({
       key, name: String(item?.name || key).slice(0,80), price: Number(item?.price)||0,
-      type: String(item?.type || (item?.toolType ? 'tool' : 'item')).slice(0,30),
+      type: String(item?.type || (SHOP_ITEMS[key] && !SHOP_ITEMS[key].consumable && SHOP_ITEMS[key].type !== 'evolution' ? 'pet_equipment' : (item?.toolType ? 'tool' : 'item'))).slice(0,30),
       slot: item?.slot || null
     })).filter(item => item.price > 0).slice(0,100),
     craftingRecipes: Object.entries(econ.recipes || {}).filter(([key]) => econ.shop?.[key]).map(([key,recipe]) => ({
@@ -384,7 +384,7 @@ function performAction(token, action, key, quantity = 1) {
     const foundItemId = Object.keys(me.inventory).find(id => id.toLowerCase() === requested && Number(me.inventory[id]) > 0);
     if (!foundItemId) return fail('Você não possui esse item no inventário.');
     const item = econ.shop?.[foundItemId];
-    if (!item || item.type !== 'pet_equipment' || !SHOP_ITEMS[foundItemId]) {
+    if (!item || !SHOP_ITEMS[foundItemId] || SHOP_ITEMS[foundItemId].consumable || SHOP_ITEMS[foundItemId].type === 'evolution') {
       return fail('Esse item não é um equipamento de pet compatível com as batalhas.');
     }
     let slot = item.slot || 'weapon';
