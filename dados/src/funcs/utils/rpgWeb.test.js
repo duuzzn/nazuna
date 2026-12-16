@@ -85,6 +85,27 @@ test('portal binds one player to an active group and persists RPG actions', asyn
   const arenaCooldown = portal.performAction(token, 'arena_fight', 'bronze');
   assert.equal(arenaCooldown.success, false);
   assert.equal(portal.publicState(token).adventures.arenas.some(x => x.id === 'bronze'), true);
+
+  const secondUserId = '5511888888888@s.whatsapp.net';
+  const groupEconomy = db.loadEconomy();
+  const secondPlayer = db.getEcoUser(groupEconomy, secondUserId);
+  secondPlayer.level = 1;
+  secondPlayer.power = 100;
+  db.saveEconomy(groupEconomy);
+  const secondLink = portal.createLink(secondUserId, groupId);
+  const secondToken = new URL(secondLink).pathname.split('/').pop();
+  const createParty = portal.performAction(token, 'party_create', 'floresta');
+  assert.equal(createParty.success, true);
+  assert.match(createParty.message, /Party criada/);
+  const visibleParty = portal.publicState(secondToken).groupDungeons.parties[0];
+  assert.ok(visibleParty);
+  assert.equal(visibleParty.members, 1);
+  const joinParty = portal.performAction(secondToken, 'party_join', visibleParty.id);
+  assert.equal(joinParty.success, true);
+  assert.equal(portal.publicState(token).groupDungeons.parties[0].members, 2);
+  const startParty = portal.performAction(token, 'party_start', '');
+  assert.equal(startParty.success, true);
+  assert.equal(portal.publicState(token).groupDungeons.parties.length, 0);
   assert.equal(portal.publicState(token).adventures.dungeons.length >= 2, true);
   assert.equal(portal.publicState(token).adventures.bosses.length, 5);
 
