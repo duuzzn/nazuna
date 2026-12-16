@@ -158,7 +158,26 @@ test('portal binds one player to an active group and persists RPG actions', asyn
   assert.equal(leaveClan.success, true);
   assert.equal(portal.publicState(secondToken).clanInfo, null);
 
+  // A coleta de propriedades deve falhar sem cobrar parcialmente quando falta saldo.
+  const beforeFailedCollection = db.loadEconomy();
+  const failedCollectionPlayer = db.getEcoUser(beforeFailedCollection, userId);
+  failedCollectionPlayer.wallet = 0;
+  const houseBeforeFailure = { ...failedCollectionPlayer.properties.casa };
+  db.saveEconomy(beforeFailedCollection);
+  const failedCollection = portal.performAction(token, 'collect_property', '');
+  assert.equal(failedCollection.success, false);
+  const afterFailedCollection = db.loadEconomy();
+  const afterFailedPlayer = db.getEcoUser(afterFailedCollection, userId);
+  assert.equal(afterFailedPlayer.wallet, 0);
+  assert.equal(afterFailedPlayer.properties.casa.lastCollect, houseBeforeFailure.lastCollect);
+
+  // Ações desconhecidas não podem ser executadas.
+  const unknownAction = portal.performAction(token, 'admin', '');
+  assert.equal(unknownAction.success, false);
+
   await fs.writeFile(groupFile, JSON.stringify({ modorpg: false }));
   assert.equal(portal.publicState(token), null);
+  const blockedAction = portal.performAction(token, 'work', '');
+  assert.equal(blockedAction.success, false);
   await fs.rm(databasePath, { recursive: true, force: true });
 });
