@@ -142,6 +142,17 @@ test('portal binds one player to an active group and persists RPG actions', asyn
   assert.equal(claimedLeveling.level, 2);
   assert.equal(claimedLeveling.xp, 100);
 
+  // O campo legado "count" não pode liberar recompensas de streak sem current.
+  const streakEconomy = db.loadEconomy();
+  const streakPlayer = db.getEcoUser(streakEconomy, userId);
+  streakPlayer.streak = { count: 60, rewards: [] };
+  db.saveEconomy(streakEconomy);
+  const walletBeforeLegacyStreak = db.getEcoUser(db.loadEconomy(), userId).wallet;
+  const legacyStreakClaim = portal.performAction(token, 'claim_quests', '');
+  assert.equal(legacyStreakClaim.success, false);
+  const walletAfterLegacyStreak = db.getEcoUser(db.loadEconomy(), userId).wallet;
+  assert.equal(walletAfterLegacyStreak, walletBeforeLegacyStreak);
+
   const clanCreate = portal.performAction(token, 'create_clan', 'Os Guardiões');
   assert.equal(clanCreate.success, true);
   const createdClan = portal.publicState(token).clanInfo;
