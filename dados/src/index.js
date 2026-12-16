@@ -10203,6 +10203,8 @@ Entre em contato com o dono do bot:
               rows: houseRows
             });
             return;
+          }
+          return reply(text);
         }
 
         // Comprar casa
