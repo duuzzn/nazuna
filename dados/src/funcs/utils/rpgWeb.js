@@ -88,7 +88,8 @@ function publicState(token) {
     attack: Number(p.attack) || 0, defense: Number(p.defense) || 0,
     speed: Number(p.speed) || 0, element: p.element || 'normal',
     hunger: Number(p.hunger) || 0, mood: Number(p.mood) || 0,
-    wins: Number(p.wins) || 0, losses: Number(p.losses) || 0
+    wins: Number(p.wins) || 0, losses: Number(p.losses) || 0,
+    evolutions: Number(p.evolutions) || 0, lastTrain: Number(p.lastTrain) || 0
   }));
   const farmData = u.farm && typeof u.farm === 'object' ? u.farm : {};
   const farm = {
@@ -224,6 +225,65 @@ function performAction(token, action, key, quantity = 1) {
 
 
   const bonuses = applyShopBonuses(me, econ);
+  const applyPetDegradation = pets => {
+    let changed = false;
+    for (const pet of pets) {
+      if (!pet.lastUpdate) { pet.lastUpdate = now; changed = true; continue; }
+      const hoursPassed = (now - pet.lastUpdate) / 3600000;
+      if (hoursPassed < 1) continue;
+      const hungerDegrade = Math.floor(hoursPassed * (100 / 24));
+      const moodDegrade = Math.floor(hoursPassed * (100 / 48));
+      pet.hunger = Math.max(0, (pet.hunger ?? 100) - hungerDegrade);
+      pet.mood = Math.max(0, (pet.mood ?? 100) - moodDegrade);
+      if (pet.hunger < 30) pet.mood = Math.max(0, pet.mood - Math.floor(hoursPassed * 5));
+      if (pet.hunger === 0 && hoursPassed >= 2) {
+        const hpLoss = Math.floor(hoursPassed * ((pet.maxHp || 100) * 0.02));
+        pet.hp = Math.max(1, (pet.hp || pet.maxHp || 100) - hpLoss);
+      }
+      pet.lastUpdate = now; changed = true;
+    }
+    return changed;
+  };
+  if (action === 'feed_pet' || action === 'train_pet') {
+    me.pets = Array.isArray(me.pets) ? me.pets : [];
+    if (!me.pets.length) return fail('Você ainda não tem pets.');
+    const index = Math.floor(Number(key) - 1);
+    if (!Number.isInteger(index) || index < 0 || index >= me.pets.length) return fail('Pet inválido.');
+    const changed = applyPetDegradation(me.pets);
+    const pet = me.pets[index];
+    if (action === 'feed_pet') {
+      const cost = 100;
+      if (me.wallet < cost) { if (changed) saveEconomy(econ); return fail('Você precisa de 100 moedas para comprar comida.'); }
+      if ((Number(pet.hunger) || 0) >= 100) { if (changed) saveEconomy(econ); return fail('Esse pet já está satisfeito.'); }
+      me.wallet -= cost;
+      const hungerGain = 30 + Math.floor(Math.random() * 20);
+      pet.hunger = Math.min(100, (Number(pet.hunger) || 0) + hungerGain);
+      pet.mood = Math.min(100, (Number(pet.mood) || 0) + 10);
+      pet.lastUpdate = now;
+      if ((Number(pet.hp) || 0) < (Number(pet.maxHp) || 100)) pet.hp = Math.min(pet.maxHp, (Number(pet.hp) || 0) + Math.floor((Number(pet.maxHp) || 100) * 0.1));
+      return ok(pet.name+' foi alimentado. Fome +'+hungerGain+', humor +10.');
+    }
+    if ((Number(pet.hunger) || 0) < 30) { if (changed) saveEconomy(econ); return fail(pet.name+' está com muita fome. Alimente-o primeiro.'); }
+    if (pet.lastTrain && now - pet.lastTrain < 3600000) { if (changed) saveEconomy(econ); return fail('Esse pet está cansado. Aguarde '+Math.ceil((3600000-(now-pet.lastTrain))/60000)+' minutos.'); }
+    const expGain = 50 + Math.floor(Math.random() * 30);
+    pet.exp = (Number(pet.exp) || 0) + expGain;
+    pet.hunger = Math.max(0, (Number(pet.hunger) || 0) - 20);
+    pet.lastTrain = now;
+    updateQuestProgress(me, 'train_pet', 1);
+    let message = pet.name+' treinou e ganhou '+expGain+' EXP.';
+    if (pet.exp >= (Number(pet.level) || 1) * 100) {
+      const atkGain = 2 + Math.floor(Math.random() * 3);
+      const defGain = 1 + Math.floor(Math.random() * 2);
+      const hpGain = 10 + Math.floor(Math.random() * 10);
+      pet.level = (Number(pet.level) || 1) + 1;
+      pet.attack = (Number(pet.attack) || 0) + atkGain;
+      pet.defense = (Number(pet.defense) || 0) + defGain;
+      pet.maxHp = (Number(pet.maxHp) || 100) + hpGain;
+      pet.hp = pet.maxHp; pet.exp = 0;
+      message += ' Subiu para o nível '+pet.level+'!';
+    }
+    return ok(message);
+  }
   if (action === 'craft') {
     const recipe=econ.recipes?.[key];
     if(!recipe)return fail('Receita de fabricação não encontrada.');
