@@ -64,7 +64,7 @@ if(tab==='propriedades'){title='Propriedades';items=data.properties.map(x=>({nam
 if(tab==='historico'){title='Estatísticas';items=Object.entries(data.stats).map(([name,value])=>({name:name.replace(/[A-Z]/g,m=>' '+m.toLowerCase()),value:fmt(value)}))}
 box.innerHTML='<h2 class="section-title">'+title+'</h2>'+rows(items);
 if(tab==='atividades'){
-  box.innerHTML+='<h3 class="section-title" style="margin-top:18px">Jogar agora</h3><div class="list"><button class="tab" data-action="fish">🎣 Pescar</button><button class="tab" data-action="mine">⛏️ Minerar</button><button class="tab" data-action="work">💼 Trabalhar</button></div>';
+  box.innerHTML+='<h3 class="section-title" style="margin-top:18px">Jogar agora</h3><div class="list"><button class="tab" data-action="fish">🎣 Pescar</button><button class="tab" data-action="mine">⛏️ Minerar</button><button class="tab" data-action="work">💼 Trabalhar</button><button class="tab" data-action="explore">🧭 Explorar</button><button class="tab" data-action="hunt">🏹 Caçar</button></div>';
 }
 if(tab==='fazenda'){
   box.innerHTML+='<h3 class="section-title" style="margin-top:18px">Plantar sementes</h3><div class="list">'+data.seeds.map(x=>'<button class="tab" data-action="plant" data-key="'+esc(x.key)+'">🌱 '+esc(x.name)+' • '+fmt(x.cost)+' moedas</button>').join('')+'</div><button class="tab" style="margin-top:12px" data-action="harvest">🌾 Colher tudo que estiver pronto</button>';
