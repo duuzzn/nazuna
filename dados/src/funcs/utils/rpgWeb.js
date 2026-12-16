@@ -1,5 +1,17 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import { loadEconomy, getEcoUser } from '../../utils/database.js';
+import { GRUPOS_DIR } from '../../utils/paths.js';
+
+function isRpgGroupActive(groupId) {
+  if (typeof groupId !== 'string' || !/^\d+-\d+@g\.us$/.test(groupId)) return false;
+  try {
+    const file = path.join(GRUPOS_DIR, `${groupId}.json`);
+    const group = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return group.modorpg === true;
+  } catch { return false; }
+}
 
 const TOKEN_TTL = 7 * 24 * 60 * 60 * 1000;
 const secret = process.env.NAZUNA_RPG_SECRET;
@@ -24,15 +36,17 @@ function verify(token) {
   if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) return null;
   try {
     const data = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
-    if (!data.uid || !Number.isFinite(data.exp) || data.exp < Date.now()) return null;
+    if (!data.uid || !data.gid || !Number.isFinite(data.exp) || data.exp < Date.now()) return null;
+    if (!isRpgGroupActive(data.gid)) return null;
     return data;
   } catch { return null; }
 }
 
-function createLink(userId) {
+function createLink(userId, groupId) {
   const uid = String(userId || '').trim();
   if (!uid || uid.length > 160 || !uid.includes('@')) throw new Error('Identificador de jogador inválido.');
-  const token = sign({ uid, exp: Date.now() + TOKEN_TTL, nonce: crypto.randomBytes(8).toString('hex') });
+  if (!isRpgGroupActive(groupId)) throw new Error('Ative o Modo RPG em um grupo e gere o link por lá.');
+  const token = sign({ uid, gid: groupId, exp: Date.now() + TOKEN_TTL, nonce: crypto.randomBytes(8).toString('hex') });
   const base = (process.env.NAZUNA_PUBLIC_URL || (process.env.RAILWAY_PUBLIC_DOMAIN ? 'https://' + process.env.RAILWAY_PUBLIC_DOMAIN : '')).replace(/\/$/, '');
   if (!base) throw new Error('URL pública não configurada. Defina NAZUNA_PUBLIC_URL no Railway.');
   return base + '/rpg/' + token;
