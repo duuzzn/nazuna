@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadEconomy, getEcoUser, saveEconomy, loadLevelingSafe, getLevelingUser, saveLevelingSafe, calculateNextLevelXp, getPatent, DEFAULT_PATENTS, addSkillXP, updateChallenge, updatePeriodChallenge, updateQuestProgress, applyShopBonuses, getActivePickaxe, getSkillBonus, PICKAXE_TIER_MULT, giveMaterial } from '../../utils/database.js';
+import { loadEconomy, getEcoUser, saveEconomy, loadLevelingSafe, getLevelingUser, saveLevelingSafe, calculateNextLevelXp, getPatent, DEFAULT_PATENTS, addSkillXP, updateChallenge, updatePeriodChallenge, updateQuestProgress, applyShopBonuses, getActivePickaxe, getSkillBonus, PICKAXE_TIER_MULT, SHOP_ITEMS, giveMaterial } from '../../utils/database.js';
 import { GRUPOS_DIR } from '../../utils/paths.js';
 import { recalcEquipmentBonuses } from '../../utils/equipment.js';
 
@@ -119,14 +119,14 @@ function publicState(token) {
     wins: Number(p.wins) || 0, losses: Number(p.losses) || 0,
     evolutions: Number(p.evolutions) || 0, lastTrain: Number(p.lastTrain) || 0,
     equipment: Object.entries(p.equipment || {}).map(([slot, itemId]) => ({
-      slot, key: itemId, name: String(econ.shop?.[itemId]?.name || itemId),
+      slot, key: itemId, name: String(SHOP_ITEMS[itemId]?.name || econ.shop?.[itemId]?.name || itemId),
       stats: {
-        attack: Number(econ.shop?.[itemId]?.attackBonus) || 0,
-        defense: Number(econ.shop?.[itemId]?.defenseBonus) || 0,
-        speed: Number(econ.shop?.[itemId]?.speedBonus) || 0,
-        critBonus: Number(econ.shop?.[itemId]?.critBonus) || 0
+        attack: Number(SHOP_ITEMS[itemId]?.stats?.attack) || 0,
+        defense: Number(SHOP_ITEMS[itemId]?.stats?.defense) || 0,
+        speed: Number(SHOP_ITEMS[itemId]?.stats?.speed) || 0,
+        critBonus: Number(SHOP_ITEMS[itemId]?.stats?.critBonus) || 0
       },
-      advantage: econ.shop?.[itemId]?.advantage || null
+      advantage: SHOP_ITEMS[itemId]?.advantage || econ.shop?.[itemId]?.advantage || null
     }))
   }));
   const farmData = u.farm && typeof u.farm === 'object' ? u.farm : {};
@@ -384,11 +384,10 @@ function performAction(token, action, key, quantity = 1) {
     const foundItemId = Object.keys(me.inventory).find(id => id.toLowerCase() === requested && Number(me.inventory[id]) > 0);
     if (!foundItemId) return fail('Você não possui esse item no inventário.');
     const item = econ.shop?.[foundItemId];
-    if (!item || (item.type !== 'pet_equipment' && !(item.type === 'consumable' && /po[cç][aã]o|potion/i.test(String(item.name || foundItemId))))) {
-      return fail('Esse item não pode ser equipado em pets.');
+    if (!item || item.type !== 'pet_equipment' || !SHOP_ITEMS[foundItemId]) {
+      return fail('Esse item não é um equipamento de pet compatível com as batalhas.');
     }
-    const isPotion = item.type === 'consumable' && /po[cç][aã]o|potion/i.test(String(item.name || foundItemId));
-    let slot = item.slot || (isPotion ? 'potion' : 'weapon');
+    let slot = item.slot || 'weapon';
     if (!['weapon','armor','shield','accessory','potion'].includes(slot)) return fail('Espaço de equipamento inválido.');
     const previous = pet.equipment[slot];
     if (previous) me.inventory[previous] = (Number(me.inventory[previous]) || 0) + 1;
