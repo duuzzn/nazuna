@@ -6,7 +6,7 @@ import { GRUPOS_DIR } from '../../utils/paths.js';
 import { recalcEquipmentBonuses } from '../../utils/equipment.js';
 
 function isRpgGroupActive(groupId) {
-  if (typeof groupId !== 'string' || !/^\d+-\d+@g\.us$/.test(groupId)) return false;
+  if (typeof groupId !== 'string' || !/^\d+(?:-\d+)?@g\.us$/.test(groupId)) return false;
   try {
     const file = path.join(GRUPOS_DIR, `${groupId}.json`);
     const group = JSON.parse(fs.readFileSync(file, 'utf8'));
