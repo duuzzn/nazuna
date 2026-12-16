@@ -29,7 +29,7 @@ const rpgPagePath = join(__dirname, 'assets', 'htmls', 'rpg.html');
 const chessHttpServer = createServer(async (req, res) => {
   const url = new URL(req.url || '/', 'http://localhost');
   const json = (code, data) => {
-    res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*' });
+    res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' });
     res.end(JSON.stringify(data));
   };
   try {
@@ -37,7 +37,7 @@ const chessHttpServer = createServer(async (req, res) => {
     const rpgPage = url.pathname.match(/^\/rpg\/([A-Za-z0-9_.-]{20,2048})\/?$/);
     if (req.method === 'GET' && rpgPage) {
       const html = await fs.readFile(rpgPagePath, 'utf8');
-      res.writeHead(200, { 'content-type':'text/html; charset=utf-8', 'cache-control':'no-store', 'x-content-type-options':'nosniff' });
+      res.writeHead(200, { 'content-type':'text/html; charset=utf-8', 'cache-control':'no-store', 'x-content-type-options':'nosniff', 'referrer-policy':'no-referrer' });
       return res.end(html);
     }
     const rpgApi = url.pathname.match(/^\/api\/rpg\/([A-Za-z0-9_.-]{20,2048})\/?$/);
