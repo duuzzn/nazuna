@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadEconomy, getEcoUser, saveEconomy, loadLevelingSafe, getLevelingUser, saveLevelingSafe, calculateNextLevelXp, addSkillXP, updateChallenge, updatePeriodChallenge, updateQuestProgress, applyShopBonuses, getActivePickaxe, getSkillBonus, PICKAXE_TIER_MULT, giveMaterial } from '../../utils/database.js';
+import { loadEconomy, getEcoUser, saveEconomy, loadLevelingSafe, getLevelingUser, saveLevelingSafe, calculateNextLevelXp, getPatent, DEFAULT_PATENTS, addSkillXP, updateChallenge, updatePeriodChallenge, updateQuestProgress, applyShopBonuses, getActivePickaxe, getSkillBonus, PICKAXE_TIER_MULT, giveMaterial } from '../../utils/database.js';
 import { GRUPOS_DIR } from '../../utils/paths.js';
 import { recalcEquipmentBonuses } from '../../utils/equipment.js';
 
@@ -74,6 +74,29 @@ function entries(source, valueKey = 'qty') {
   })).filter(item => Number(item[valueKey]) > 0 || item.details);
 }
 
+const DAILY_QUESTS = [
+  { id:'duel_3', name:'⚔️ Duelar 3 vezes', reward:5000, exp:200, progress:0, goal:3, claimed:false },
+  { id:'dungeon_2', name:'🗺️ Completar 2 dungeons', reward:8000, exp:300, progress:0, goal:2, claimed:false },
+  { id:'gather_10', name:'🌾 Coletar 10 recursos', reward:3000, exp:150, progress:0, goal:10, claimed:false },
+  { id:'cook_5', name:'👨‍🍳 Cozinhar 5 receitas', reward:4000, exp:180, progress:0, goal:5, claimed:false },
+  { id:'train_pet', name:'🐾 Treinar pet 5 vezes', reward:6000, exp:250, progress:0, goal:5, claimed:false }
+];
+function freshDailyQuests() {
+  return [...DAILY_QUESTS].sort(() => Math.random() - 0.5).slice(0, 3).map(q => ({...q}));
+}
+function ensureDailyQuests(user, now = Date.now()) {
+  user.quests = user.quests && typeof user.quests === 'object' ? user.quests : {daily:[],lastReset:now};
+  if (!Array.isArray(user.quests.daily)) user.quests.daily = [];
+  const lastReset = Number(user.quests.lastReset) || now;
+  if (now - lastReset > 86400000) {
+    user.quests.daily = [];
+    user.quests.lastReset = now;
+  }
+  if (user.quests.daily.length === 0) user.quests.daily = freshDailyQuests();
+  user.quests.daily.forEach(q => { if (q.claimed === undefined) q.claimed = false; });
+  return user.quests.daily;
+}
+
 function publicState(token) {
   const player = getPlayer(token);
   if (!player) return null;
@@ -129,7 +152,8 @@ function publicState(token) {
     remainingMs: Math.max(0, (Number(until) || 0) - Date.now())
   })).filter(item => item.remainingMs > 0).slice(0, 30);
   const stats = u.stats && typeof u.stats === 'object' ? u.stats : {};
-  const quests = Array.isArray(u.quests?.daily) ? u.quests.daily.slice(0, 20).map(q => ({
+  const visibleQuests = Array.isArray(u.quests?.daily) && u.quests.daily.length ? u.quests.daily : freshDailyQuests();
+  const quests = visibleQuests.slice(0, 20).map(q => ({
     name: q.name || q.id || 'Missão', progress: Number(q.progress) || 0,
     goal: Number(q.goal) || 0, reward: Number(q.reward) || 0,
     exp: Number(q.exp) || 0, claimed: Boolean(q.claimed)
@@ -239,6 +263,7 @@ function performAction(token, action, key, quantity = 1) {
 
 
   const bonuses = applyShopBonuses(me, econ);
+  ensureDailyQuests(me, now);
   const applyPetDegradation = pets => {
     let changed = false;
     for (const pet of pets) {
@@ -259,44 +284,40 @@ function performAction(token, action, key, quantity = 1) {
     return changed;
   };
   if (action === 'claim_quests') {
-    me.quests = me.quests && typeof me.quests === 'object' ? me.quests : { daily: [], lastReset: now };
-    if (!Array.isArray(me.quests.daily)) me.quests.daily = [];
-    if (now - (Number(me.quests.lastReset) || now) > 86400000) {
-      me.quests.daily = [];
-      me.quests.lastReset = now;
-      saveEconomy(econ);
-      return fail('As missões diárias foram reiniciadas. Atualize a página para ver as novas missões.');
-    }
+    const available = me.quests.daily.filter(q => Number(q.progress) >= Number(q.goal) && !q.claimed);
+    const total = available.reduce((sum,q) => sum + Math.max(0, Number(q.reward) || 0), 0);
+    const expTotal = available.reduce((sum,q) => sum + Math.max(0, Number(q.exp) || 0), 0);
     me.streak = me.streak && typeof me.streak === 'object' ? me.streak : { current: 0, rewards: [] };
     if (!Array.isArray(me.streak.rewards)) me.streak.rewards = [];
-    const streakRewards = [
-      { days: 7, amount: 10000 },
-      { days: 15, amount: 25000 },
-      { days: 30, amount: 100000 },
-      { days: 60, amount: 500000 }
-    ];
+    const streakRewards = [{days:7,amount:10000},{days:15,amount:25000},{days:30,amount:100000},{days:60,amount:500000}];
     let streakTotal = 0;
     for (const reward of streakRewards) {
-      if ((Number(me.streak.current) || 0) >= reward.days && !me.streak.rewards.includes(reward.days)) {
+      if ((Number(me.streak.current ?? me.streak.count) || 0) >= reward.days && !me.streak.rewards.includes(reward.days)) {
         me.wallet += reward.amount;
         me.streak.rewards.push(reward.days);
         streakTotal += reward.amount;
       }
     }
-    const available = me.quests.daily.filter(q => Number(q.progress) >= Number(q.goal) && !q.claimed);
-    const total = available.reduce((sum,q) => sum + Math.max(0, Number(q.reward) || 0), 0);
-    const expTotal = available.reduce((sum,q) => sum + Math.max(0, Number(q.exp) || 0), 0);
-    if (!available.length && !streakTotal) return fail('Você não tem recompensas de missões ou streak para resgatar.');
+    if (!available.length && !streakTotal) return fail('Ainda não há recompensas prontas para resgatar. Suas missões diárias já estão disponíveis.');
     me.wallet += total;
+    let levelsGained = 0;
     if (expTotal > 0) {
       const levelingData = loadLevelingSafe();
       const levelingUser = getLevelingUser(levelingData, access.uid);
-      levelingUser.xp = (Number(levelingUser.xp) || 0) + expTotal;
-      saveLevelingSafe(levelingData);
+      levelingUser.level = Math.max(1, Math.floor(Number(levelingUser.level) || 1));
+      levelingUser.xp = Math.max(0, Number(levelingUser.xp) || 0) + expTotal;
+      while (levelingUser.xp >= calculateNextLevelXp(levelingUser.level)) {
+        levelingUser.xp -= calculateNextLevelXp(levelingUser.level);
+        levelingUser.level++;
+        levelsGained++;
+      }
+      levelingUser.patent = getPatent(levelingUser.level, levelingData.patents || DEFAULT_PATENTS);
+      if (!saveLevelingSafe(levelingData)) return fail('Não foi possível salvar sua experiência. Tente novamente.');
     }
     for (const quest of available) quest.claimed = true;
-    saveEconomy(econ);
-    return ok('Recompensas resgatadas: '+total.toLocaleString('pt-BR')+' moedas de missões, '+streakTotal.toLocaleString('pt-BR')+' moedas de streak e '+expTotal+' EXP.');
+    const saved = saveEconomy(econ);
+    if (!saved) return fail('Não foi possível salvar suas recompensas. Contate um administrador antes de tentar novamente.');
+    return {success:true,message:'Recompensas resgatadas: '+total.toLocaleString('pt-BR')+' moedas de missões, '+streakTotal.toLocaleString('pt-BR')+' moedas de streak e '+expTotal+' EXP.'+(levelsGained?' Você subiu '+levelsGained+' nível(is)!':'')};
   }
   if (action === 'feed_pet' || action === 'train_pet') {
     me.pets = Array.isArray(me.pets) ? me.pets : [];
