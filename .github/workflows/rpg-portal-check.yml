@@ -1,0 +1,42 @@
+name: RPG portal checks
+
+on:
+  push:
+    branches:
+      - feature/rpg-actions
+    paths:
+      - 'dados/src/assets/htmls/rpg.html'
+      - 'dados/src/funcs/utils/rpgWeb.js'
+      - 'dados/src/connect.js'
+      - 'dados/src/index.js'
+      - '.github/workflows/rpg-portal-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript modules
+        run: |
+          node --check dados/src/funcs/utils/rpgWeb.js
+          node --check dados/src/connect.js
+          node --check dados/src/index.js
+      - name: Check embedded RPG page script
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const html = fs.readFileSync('dados/src/assets/htmls/rpg.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)].map(match => match[1]);
+          if (!scripts.length) throw new Error('Nenhum script encontrado em rpg.html');
+          fs.writeFileSync('/tmp/rpg-inline-check.mjs', scripts.join('\\n'));
+          NODE
+          node --check /tmp/rpg-inline-check.mjs
