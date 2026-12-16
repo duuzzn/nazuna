@@ -6399,7 +6399,7 @@ Entre em contato com o dono do bot:
           if (!groupData.modorpg) return reply('🔒 O Modo RPG está desativado neste grupo. Um administrador precisa ativar com #modorpg antes de gerar o link.');
           const link = rpgWeb.createLink(sender, from);
           try {
-            await nazu.sendMessage(sender, { text: '⚔️ *SEU PORTAL RPG ESTÁ PRONTO!*\\n\\nAcesse seu personagem pelo link individual:\\n' + link + '\\n\\n🔒 Este link dá acesso aos dados do seu personagem. Não compartilhe.\\n⏳ Expira em 7 dias e só funciona enquanto o Modo RPG deste grupo estiver ativo.' });
+            await nazu.sendMessage(sender, { text: '⚔️ *SEU PORTAL RPG ESTÁ PRONTO!*\n\nAcesse seu personagem pelo link individual:\n' + link + '\n\n🔒 Este link dá acesso aos dados do seu personagem. Não compartilhe.\n⏳ Expira em 7 dias e só funciona enquanto o Modo RPG deste grupo estiver ativo.' });
             await reply('✅ Seu link individual do Portal RPG foi enviado no seu privado para proteger seus dados.');
           } catch (dmError) {
             console.error('[RPG WEB] Não foi possível enviar o link no privado:', dmError);
