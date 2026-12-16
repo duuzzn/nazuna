@@ -166,7 +166,8 @@ function publicState(token) {
     farm, cookedFood, seeds, cookingRecipes,
     shop: Object.entries(econ.shop || {}).map(([key,item]) => ({
       key, name: String(item?.name || key).slice(0,80), price: Number(item?.price)||0,
-      type: String(item?.type || (item?.toolType ? 'tool' : 'item')).slice(0,30)
+      type: String(item?.type || (item?.toolType ? 'tool' : 'item')).slice(0,30),
+      slot: item?.slot || null
     })).filter(item => item.price > 0).slice(0,100),
     craftingRecipes: Object.entries(econ.recipes || {}).filter(([key]) => econ.shop?.[key]).map(([key,recipe]) => ({
       key, name: String(econ.shop[key]?.name || key).slice(0,80), gold: Number(recipe?.gold)||0,
@@ -254,6 +255,21 @@ function performAction(token, action, key, quantity = 1) {
     }
     return changed;
   };
+  if (action === 'claim_quests') {
+    me.quests = me.quests && typeof me.quests === 'object' ? me.quests : { daily: [], lastReset: now };
+    if (!Array.isArray(me.quests.daily)) me.quests.daily = [];
+    if (now - (Number(me.quests.lastReset) || now) > 86400000) {
+      me.quests.daily = [];
+      me.quests.lastReset = now;
+      return fail('As missões diárias foram reiniciadas. Atualize a página e confira as novas missões.');
+    }
+    const available = me.quests.daily.filter(q => Number(q.progress) >= Number(q.goal) && !q.claimed);
+    if (!available.length) return fail('Você não tem missões completas para resgatar.');
+    const total = available.reduce((sum,q) => sum + Math.max(0, Number(q.reward) || 0), 0);
+    me.wallet += total;
+    for (const quest of available) quest.claimed = true;
+    return ok('Recompensas de '+available.length+' missão(ões) resgatadas: '+total.toLocaleString('pt-BR')+' moedas. O EXP de missões continua sendo creditado pelo sistema original do WhatsApp.');
+  }
   if (action === 'feed_pet' || action === 'train_pet') {
     me.pets = Array.isArray(me.pets) ? me.pets : [];
     if (!me.pets.length) return fail('Você ainda não tem pets.');
