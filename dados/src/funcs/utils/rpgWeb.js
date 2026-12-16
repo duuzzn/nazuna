@@ -206,6 +206,31 @@ function performAction(token, action, key, quantity = 1) {
 
 
   const bonuses = applyShopBonuses(me, econ);
+  if (action === 'craft') {
+    const recipe=econ.recipes?.[key];
+    if(!recipe)return fail('Receita de fabricação não encontrada.');
+    const requirements=recipe.requires||{};
+    for(const [material,qty] of Object.entries(requirements)) if((Number(me.materials?.[material])||0)<qty)return fail('Materiais insuficientes: '+material+' ×'+qty+'.');
+    const gold=Number(recipe.gold)||0;
+    if(me.wallet<gold)return fail('Moedas insuficientes para fabricar.');
+    me.wallet-=gold; me.materials=me.materials||{};
+    for(const [material,qty] of Object.entries(requirements))me.materials[material]-=qty;
+    me.inventory=me.inventory||{};
+    me.inventory[key]=(Number(me.inventory[key])||0)+1;
+    addSkillXP(me,'forging',1); updateChallenge(me,'forge',1,true); updatePeriodChallenge(me,'forge',1,true);
+    updateQuestProgress(me,'forge',1);
+    return ok('Item fabricado: '+key+'.');
+  }
+  if (action === 'buy') {
+    const item=econ.shop?.[key];
+    if(!item)return fail('Item não encontrado na loja.');
+    const price=Number(item.price)||0;
+    const qty=Math.max(1,Math.min(10,Math.floor(Number(quantity)||1)));
+    if(me.wallet<price*qty)return fail('Moedas insuficientes para comprar.');
+    me.wallet-=price*qty; me.inventory=me.inventory||{};
+    me.inventory[key]=(Number(me.inventory[key])||0)+qty;
+    return ok('Compra realizada: '+qty+' × '+(item.name||key)+'.');
+  }
   if (action === 'fish') {
     const cd = Number(me.cooldowns.fish) || 0;
     if (now < cd) return fail('Aguarde '+Math.ceil((cd-now)/60000)+' min para pescar novamente.');
