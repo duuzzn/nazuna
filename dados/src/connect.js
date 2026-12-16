@@ -45,6 +45,23 @@ const chessHttpServer = createServer(async (req, res) => {
       const state = rpgWeb.publicState(rpgApi[1]);
       return state ? json(200, state) : json(401, { error:'Link inválido ou expirado.' });
     }
+    const rpgAction = url.pathname.match(/^\/api\/rpg\/([A-Za-z0-9_.-]{20,2048})\/action\/?$/);
+    if (req.method === 'POST' && rpgAction) {
+      let raw = '';
+      for await (const chunk of req) {
+        raw += chunk;
+        if (raw.length > 2048) return json(413, { error:'Requisição muito grande.' });
+      }
+      let body;
+      try { body = JSON.parse(raw || '{}'); } catch { return json(400, { error:'JSON inválido.' }); }
+      if (!body || typeof body !== 'object' || Array.isArray(body)) return json(400, { error:'Dados inválidos.' });
+      const action = typeof body.action === 'string' ? body.action : '';
+      const key = typeof body.key === 'string' ? body.key.toLowerCase().slice(0, 40) : '';
+      const result = rpgWeb.performAction(rpgAction[1], action, key, body.quantity);
+      if (!result.success) return json(400, result);
+      const state = rpgWeb.publicState(rpgAction[1]);
+      return json(200, { ...result, state });
+    }
     const page = url.pathname.match(/^\/chess\/([a-f0-9]{48})\/?$/);
     if (req.method === 'GET' && page) {
       const html = await fs.readFile(chessPagePath, 'utf8');
