@@ -8099,7 +8099,10 @@ Entre em contato com o dono do bot:
                 text += `• ${econ.propertiesCatalog[k]?.name || k} — desde ${last}\n`;
               }
             }
-            const propertyRows = keys.filter(k => !me.properties?.[k]?.owned).map(k => {
+            const availableProperties = keys.filter(k => !me.properties?.[k]?.owned);
+            const propertyPageSize = 8;
+            const propertyPage = Math.max(0, Math.min(Math.ceil(availableProperties.length / propertyPageSize) - 1, Number.parseInt(args[0], 10) || 0));
+            const propertyRows = availableProperties.slice(propertyPage * propertyPageSize, (propertyPage + 1) * propertyPageSize).map(k => {
               const p = econ.propertiesCatalog[k];
               return {
                 title: String(p.name || k),
@@ -8107,6 +8110,8 @@ Entre em contato com o dono do bot:
                 id: `${prefix}cprop ${k}`
               };
             });
+            if (propertyPage > 0) propertyRows.push({ title: '← Página anterior', description: 'Voltar às propriedades anteriores', id: `${prefix}propriedades ${propertyPage - 1}` });
+            if ((propertyPage + 1) * propertyPageSize < availableProperties.length) propertyRows.push({ title: 'Próxima página →', description: 'Ver mais propriedades', id: `${prefix}propriedades ${propertyPage + 1}` });
             if (propertyRows.length) {
               await sendRpgNativeSelect(nazu, from, {
                 title: '🏡 Propriedades',
@@ -10254,6 +10259,23 @@ Entre em contato com o dono do bot:
               text += `   💰 ${data.price.toLocaleString()} | +${data.value} ${data.bonus}\n\n`;
             }
             text += `💡 Use: ${prefix}casa decorar <nome>`;
+            const decorationRows = Object.entries(decoracoes)
+              .filter(([id]) => !me.house.decorations.includes(id))
+              .map(([id, data]) => ({
+                title: `${data.emoji} ${data.name}`,
+                description: `${data.price.toLocaleString('pt-BR')} moedas • +${data.value} ${data.bonus}`,
+                id: `${prefix}casa decorar ${id}`
+              }));
+            if (decorationRows.length) {
+              await sendRpgNativeSelect(nazu, from, {
+                title: '🎨 Decorações da casa',
+                body: text + '\\n\\nEscolha uma decoração para comprar:',
+                buttonTitle: 'Escolher decoração',
+                sectionTitle: 'Decorações',
+                rows: decorationRows
+              });
+              return;
+            }
             return reply(text);
           }
 
