@@ -172,7 +172,9 @@ const DEFAULT_SEEDS = {
   alface:{name:'🥬 Alface',cost:12,growTime:3*60*1000,yield:{alface:2}},
   milho:{name:'🌽 Milho',cost:25,growTime:7*60*1000,yield:{milho:4}},
   arroz:{name:'🌾 Arroz',cost:22,growTime:8*60*1000,yield:{arroz:4}},
-  cana:{name:'🌿 Cana-de-açúcar',cost:30,growTime:10*60*1000,yield:{acucar:5}}
+  cana:{name:'🌿 Cana-de-açúcar',cost:30,growTime:10*60*1000,yield:{acucar:5}},
+  galinha:{name:'🐔 Galinha',cost:35,growTime:15*60*1000,yield:{ovo:2}},
+  vaca:{name:'🐄 Vaca',cost:50,growTime:20*60*1000,yield:{queijo:3}}
 };
 const DEFAULT_RECIPES = {
   pao:{name:'🍞 Pão',requires:{trigo:3},gold:10,sellPrice:50,energy:10},
@@ -264,6 +266,7 @@ function performAction(token, action, key, quantity = 1) {
     if (me.wallet < seed.cost) return fail('Moedas insuficientes para plantar.');
     me.wallet -= seed.cost;
     me.farm.plots.push({ seed:key, plantedAt:now, readyAt:now + seed.growTime });
+    addSkillXP(me,'farming',1); updateChallenge(me,'plant',1,true); updatePeriodChallenge(me,'plant',1,true);
     return ok('Semente plantada. Volte quando estiver pronta para colher.');
   }
   if (action === 'harvest') {
@@ -273,6 +276,7 @@ function performAction(token, action, key, quantity = 1) {
     if (!ready.length) return fail(plots.length ? 'Ainda não há planta pronta para colher.' : 'Você não tem nada plantado.');
     for (const plot of ready) for (const [item, qty] of Object.entries(econ.seeds[plot.seed].yield || {})) me.ingredients[item] = (Number(me.ingredients[item]) || 0) + Number(qty);
     me.farm.plots = plots.filter(plot => Number(plot.readyAt) > now);
+    addSkillXP(me,'farming',ready.length*2); updateChallenge(me,'harvest',ready.length,true); updatePeriodChallenge(me,'harvest',ready.length,true);
     updateQuestProgress(me,'gather',ready.length);
     return ok(ready.length+' terreno(s) colhido(s). Ingredientes adicionados ao inventário.');
   }
@@ -285,6 +289,7 @@ function performAction(token, action, key, quantity = 1) {
     me.wallet -= recipe.gold;
     for (const [item, qty] of Object.entries(recipe.requires || {})) me.ingredients[item] -= qty;
     me.cookedFood = me.cookedFood || {}; me.cookedFood[key] = (Number(me.cookedFood[key]) || 0) + 1;
+    addSkillXP(me,'cooking',2); updateChallenge(me,'cook',1,true); updatePeriodChallenge(me,'cook',1,true);
     updateQuestProgress(me,'cook',1);
     me.cooldowns.cook = now + 3*60*1000;
     return ok(recipe.name+' preparado com sucesso.');
@@ -294,6 +299,7 @@ function performAction(token, action, key, quantity = 1) {
     me.cookedFood = me.cookedFood || {};
     if (!recipe || (Number(me.cookedFood[key]) || 0) < 1) return fail('Você não tem essa comida preparada.');
     me.cookedFood[key]--; me.energy = (Number(me.energy) || 0) + (Number(recipe.energy) || 0);
+    addSkillXP(me,'cooking',1);
     return ok('Você comeu '+recipe.name+' e recuperou '+recipe.energy+' de energia.');
   }
   if (action === 'sell_food') {
