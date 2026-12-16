@@ -130,6 +130,7 @@ if(tab==='pets'){
 }
 if(tab==='forja'){
   box.innerHTML+='<h3 class="section-title" style="margin-top:18px">Fabricar</h3><div class="list">'+data.craftingRecipes.map(x=>'<button class="tab" data-action="craft" data-key="'+esc(x.key)+'">⚒️ '+esc(x.name)+' • '+fmt(x.gold)+' moedas</button>').join('')+'</div>';
+  box.innerHTML+='<h3 class="section-title" style="margin-top:18px">Desmontar itens</h3><p class="muted">Cada item rende 1 a 5 unidades de ferro, madeira, couro e cristal.</p><div class="list">'+(data.inventory.filter(x=>Number(x.qty)>0).map(x=>'<button class="tab" data-action="dismantle" data-key="'+esc(x.name)+'">🔨 Desmontar '+esc(x.name)+' ×'+fmt(x.qty)+'</button>').join('')||'<p class="muted">Nenhum item disponível para desmontar.</p>')+'</div>';
 }
 if(tab==='loja'){
   box.innerHTML+='<h3 class="section-title" style="margin-top:18px">Comprar</h3><div class="list">'+data.shop.map(x=>'<button class="tab" data-action="buy" data-key="'+esc(x.key)+'">🛒 '+esc(x.name)+' • '+fmt(x.price)+' moedas</button>').join('')+'</div>';
