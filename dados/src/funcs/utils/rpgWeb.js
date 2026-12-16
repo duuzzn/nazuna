@@ -63,6 +63,9 @@ function publicState(token) {
   const player = getPlayer(token);
   if (!player) return null;
   const u = player.user;
+  const econ = loadEconomy();
+  const clanName = typeof u.clan === 'string' ? (econ.clans?.[u.clan]?.name || u.clan) : (u.clan?.name || null);
+  const houseName = typeof u.house === 'string' ? u.house : (u.house?.name || u.house?.type || null);
   const pets = (Array.isArray(u.pets) ? u.pets : []).filter(Boolean).slice(0, 30).map(p => ({
     name: p.name || 'Pet', emoji: p.emoji || '🐾', type: p.type || 'Pet',
     level: Number(p.level) || 1, exp: Number(p.exp) || 0,
@@ -79,8 +82,11 @@ function publicState(token) {
   })) : [];
   return {
     profile: {
-      level: Number(u.level) || 1, exp: Number(u.exp) || 0, prestige: Number(u.prestige) || 0,
-      className: u.classe || 'Aventureiro', clan: u.clan || null, house: u.house || null,
+      level: Number(u.level) || 1, exp: Number(u.exp) || 0,
+      prestige: Number(typeof u.prestige === 'object' ? u.prestige.level : u.prestige) || 0,
+      className: u.classe || 'Aventureiro', clan: clanName, house: houseName,
+      streak: Number(u.streak?.count) || 0, reputation: Number(u.reputation?.points) || 0,
+      achievements: Object.keys(u.achievements || {}).length,
       hp: Number(u.hp) || 0, maxHp: Number(u.maxHp) || 100, mana: Number(u.mana) || 0,
       maxMana: Number(u.maxMana) || 50, stamina: Number(u.stamina) || 0,
       maxStamina: Number(u.maxStamina) || 100, power: Number(u.power) || 0,
@@ -101,7 +107,9 @@ function publicState(token) {
       totalWork: Number(u.totalWork) || 0, totalMine: Number(u.totalMine) || 0,
       totalFish: Number(u.totalFish) || 0, totalHunt: Number(u.totalHunt) || 0,
       totalExplore: Number(u.totalExplore) || 0, totalCrime: Number(u.totalCrime) || 0,
-      battlesWon: Number(u.battlesWon) || 0, battlesLost: Number(u.battlesLost) || 0
+      battlesWon: Number(u.battlesWon) || 0, battlesLost: Number(u.battlesLost) || 0,
+      achievements: Object.keys(u.achievements || {}).length, reputation: Number(u.reputation?.points) || 0,
+      streak: Number(u.streak?.count) || 0
     }
   };
 }
