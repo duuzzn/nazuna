@@ -60,7 +60,7 @@ const chessHttpServer = createServer(async (req, res) => {
       try { body = JSON.parse(raw || '{}'); } catch { return json(400, { error:'JSON inválido.' }); }
       if (!body || typeof body !== 'object' || Array.isArray(body)) return json(400, { error:'Dados inválidos.' });
       const action = typeof body.action === 'string' ? body.action : '';
-      const key = typeof body.key === 'string' ? body.key.toLowerCase().slice(0, 40) : '';
+      const key = typeof body.key === 'string' ? (action === 'create_clan' ? body.key.trim().slice(0, 40) : body.key.toLowerCase().slice(0, 40)) : '';
       const result = rpgWeb.performAction(rpgAction[1], action, key, body.quantity);
       if (!result.success) return json(400, result);
       const state = rpgWeb.publicState(rpgAction[1]);
