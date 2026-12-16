@@ -35,8 +35,8 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           const html = fs.readFileSync('dados/src/assets/htmls/rpg.html', 'utf8');
-          const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)].map(match => match[1]);
+          const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(match => match[1]);
           if (!scripts.length) throw new Error('Nenhum script encontrado em rpg.html');
-          fs.writeFileSync('/tmp/rpg-inline-check.mjs', scripts.join('\\n'));
+          fs.writeFileSync('/tmp/rpg-inline-check.mjs', scripts.join('\n'));
           NODE
           node --check /tmp/rpg-inline-check.mjs
