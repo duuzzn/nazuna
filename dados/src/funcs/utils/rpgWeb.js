@@ -100,6 +100,16 @@ function publicState(token) {
     }))
   };
   const cookedFood = entries(u.cookedFood);
+  const seeds = Object.entries(econ.seeds || {}).map(([key, seed]) => ({
+    key, name: String(seed?.name || key).slice(0, 80), cost: Number(seed?.cost) || 0,
+    growTime: Number(seed?.growTime) || 0,
+    yield: Object.entries(seed?.yield || {}).map(([item, qty]) => ({ name: String(item).slice(0, 50), qty: Number(qty) || 0 }))
+  }));
+  const cookingRecipes = Object.entries(econ.cookingRecipes || {}).map(([key, recipe]) => ({
+    key, name: String(recipe?.name || key).slice(0, 80), gold: Number(recipe?.gold) || 0,
+    energy: Number(recipe?.energy) || 0, sellPrice: Number(recipe?.sellPrice) || 0,
+    requires: Object.entries(recipe?.requires || {}).map(([item, qty]) => ({ name: String(item).slice(0, 50), qty: Number(qty) || 0 }))
+  }));
   const cooldowns = Object.entries(u.cooldowns || {}).map(([name, until]) => ({
     name: String(name).slice(0, 40),
     until: Number(until) || 0,
@@ -133,7 +143,7 @@ function publicState(token) {
       exp: Number(skill?.exp) || 0
     })),
     properties: entries(u.properties, 'level'),
-    farm, cookedFood, cooldowns,
+    farm, cookedFood, seeds, cookingRecipes, cooldowns,
     challenges: [u.challenge, u.weeklyChallenge, u.monthlyChallenge].filter(Boolean).slice(0, 3).map(challenge => ({
       name: String(challenge.name || challenge.title || challenge.type || 'Desafio').slice(0, 80),
       progress: Number(challenge.progress) || 0,
