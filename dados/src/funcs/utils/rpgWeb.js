@@ -96,7 +96,7 @@ function publicState(token) {
     },
     economy: { wallet: Number(u.wallet) || 0, bank: Number(u.bank) || 0 },
     inventory: entries(u.inventory), items: entries(u.items),
-    materials: entries(u.materials), tools: entries(u.tools),
+    materials: entries(u.materials), ingredients: entries(u.ingredients), tools: entries(u.tools),
     skills: Object.entries(u.skills || {}).map(([name, skill]) => ({
       name, level: Number(typeof skill === 'object' ? skill.level : skill) || 0,
       exp: Number(skill?.exp) || 0
