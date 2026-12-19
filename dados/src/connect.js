@@ -455,16 +455,14 @@ async function clearAuthDir(dirToRemove = AUTH_DIR) {
             return;
         }
 
-        if (typeof fs.rm === 'function') {
-            await fs.rm(normalized, { recursive: true, force: true });
-        } else if (typeof fs.rmdir === 'function') {
+        // O diretório AUTH_DIR pode ser o ponto de montagem de um Volume Railway.
+        // Nunca remova o próprio diretório montado: apague apenas os arquivos internos.
+        const entries = await fs.readdir(normalized);
+        await Promise.all(entries.map(entry =>
+            fs.rm(path.join(normalized, entry), { recursive: true, force: true })
+        ));
 
-            await fs.rmdir(normalized, { recursive: true }).catch(() => { });
-        } else {
-            throw new Error('API de remoção de diretório não disponível (fs.rm/fs.rmdir)');
-        }
-
-        console.log(`🗑️ Pasta de autenticação (${normalized}) excluída com sucesso.`);
+        console.log(`🗑️ Conteúdo da autenticação (${normalized}) limpo sem remover o ponto de montagem.`);
     } catch (err) {
         console.error(`❌ Erro ao excluir pasta de autenticação (${dirToRemove}): ${err.message}`);
     }
