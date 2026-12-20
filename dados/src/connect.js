@@ -1777,6 +1777,11 @@ async function createBotSocket(authDir) {
                 if (subBotInitTimer) { clearTimeout(subBotInitTimer); subBotInitTimer = null; }
 
 
+                if (codeMode && !NazunaSock.authState.creds.registered && process.env.NAZUNA_PAIRING_PAUSED === '1') {
+                    console.log('[PAIRING] Reconexão automática pausada durante o cooldown; aguardando liberação manual.');
+                    return;
+                }
+
                 if (reason === 403) {
                     forbidden403Attempts++;
                     console.log(`⚠️ Erro 403 detectado. Tentativa ${forbidden403Attempts}/${MAX_403_ATTEMPTS}`);
