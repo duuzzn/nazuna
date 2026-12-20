@@ -1387,7 +1387,22 @@ async function createBotSocket(authDir) {
             signalRepository,
             logger
         });
-        console.log('[WHATSAPP] Socket Baileys criado.');
+        console.log('[WHATSAPP] Socket Baileys criado.', JSON.stringify({
+            registered: Boolean(state.creds?.registered),
+            hasPairingMethod: typeof NazunaSock.requestPairingCode === 'function',
+            wsReadyState: NazunaSock.ws?.readyState ?? null
+        }));
+
+        // Observa os eventos desde a criação do socket: o Baileys pode emitir
+        // "connecting" ou "open" antes dos listeners de inicialização abaixo.
+        NazunaSock.ev.on('connection.update', (update) => {
+            console.log('[WHATSAPP EARLY EVENT]', JSON.stringify({
+                connection: update?.connection ?? null,
+                qrReceived: Boolean(update?.qr),
+                wsReadyState: NazunaSock.ws?.readyState ?? null,
+                registered: Boolean(state.creds?.registered)
+            }));
+        });
 
         // Persiste atualizações de credenciais durante o pareamento.
         NazunaSock.ev.on('creds.update', saveCreds);
