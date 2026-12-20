@@ -1442,11 +1442,18 @@ async function createBotSocket(authDir) {
             // Solicita o código diretamente após a criação do socket.
             console.log('[PAIRING] Preparando solicitação do código...');
             await new Promise(resolve => setTimeout(resolve, 1500));
-            console.log('[PAIRING] Solicitando código de pareamento...');
-            const rawCode = await NazunaSock.requestPairingCode(phoneNumber);
-            const formattedCode = rawCode?.match(/.{1,4}/g)?.join('-') || rawCode;
-            console.log(`🔑 Código de pareamento: ${formattedCode}`);
-            console.log('📲 No WhatsApp, abra Aparelhos conectados > Conectar aparelho > Conectar com número de telefone e informe o código imediatamente.');
+            console.log('[PAIRING] Solicitando código de pareamento (tentativa única)...');
+            try {
+                const rawCode = await NazunaSock.requestPairingCode(phoneNumber);
+                // Impede novas solicitações automáticas nesta execução, mesmo se o socket cair.
+                process.env.NAZUNA_PAIRING_PAUSED = '1';
+                const formattedCode = rawCode?.match(/.{1,4}/g)?.join('-') || rawCode;
+                console.log(`🔑 Código de pareamento: ${formattedCode}`);
+                console.log('📲 No WhatsApp, abra Aparelhos conectados > Conectar aparelho > Conectar com número de telefone e informe o código imediatamente.');
+            } catch (pairingError) {
+                process.env.NAZUNA_PAIRING_PAUSED = '1';
+                console.error('[PAIRING] Solicitação única falhou; novas tentativas automáticas bloqueadas:', pairingError.message);
+            }
         } else if (codeMode && !NazunaSock.authState.creds.registered) {
             console.log('[PAIRING] Solicitação pausada por configuração; aguardando liberação manual após o cooldown do WhatsApp.');
         }
