@@ -1739,6 +1739,15 @@ async function createBotSocket(authDir) {
                 }[reason] || 'Motivo desconhecido';
 
                 console.log(`❌ Conexão fechada. Código: ${reason} | Motivo: ${reasonMessage}`);
+                const disconnectError = lastDisconnect?.error;
+                console.error('[WHATSAPP DISCONNECT DETAILS]', JSON.stringify({
+                    errorName: disconnectError?.name,
+                    errorMessage: disconnectError?.message,
+                    causeName: disconnectError?.cause?.name,
+                    causeMessage: disconnectError?.cause?.message,
+                    statusCode: disconnectError?.output?.statusCode,
+                    timestamp: new Date().toISOString()
+                }));
 
 
                 if (cacheCleanupInterval) {
