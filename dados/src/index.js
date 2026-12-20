@@ -4999,8 +4999,23 @@ Código: *${roleCode}*`,
 
 
     const _botShort = (nazu && nazu.user && (nazu.user.id || nazu.user.lid)) ? String((nazu.user.id || nazu.user.lid).split(':')[0]) : '';
-    // Não processar pela assistente se a mensagem veio do PRO (evita loop infinito)
-    if (!info.key.fromMe && isAssistente && !isCmd && !info._fromPro && ((_botShort && budy2.includes(_botShort)) || (menc_os2 && menc_os2 == botNumber))) {
+    const assistantContextInfo = info.message?.extendedTextMessage?.contextInfo || info.message?.imageMessage?.contextInfo || info.message?.videoMessage?.contextInfo || {};
+    const assistantBotIds = [nazu?.user?.id, nazu?.user?.lid, botNumber, _botShort]
+      .filter(Boolean)
+      .map(id => String(id).split('@')[0].split(':')[0].replace(/\\D/g, ''))
+      .filter(Boolean);
+    const assistantMentionedIds = assistantContextInfo.mentionedJid || [];
+    const assistantWasMentioned = assistantMentionedIds.some(id => {
+      const normalized = String(id).split('@')[0].split(':')[0].replace(/\\D/g, '');
+      return normalized && assistantBotIds.includes(normalized);
+    }) || (menc_os2 && String(menc_os2) === String(botNumber));
+    const assistantWasQuoted = assistantContextInfo.participant
+      ? assistantBotIds.includes(String(assistantContextInfo.participant).split('@')[0].split(':')[0].replace(/\\D/g, ''))
+      : false;
+    const assistantTextMention = _botShort && budy2.includes('@' + _botShort);
+    // Responde quando for mencionada explicitamente ou quando responderem a uma mensagem dela.
+    // Não processar mensagens próprias, comandos ou mensagens simuladas pelo interpretador PRO.
+    if (!info.key.fromMe && isAssistente && !isCmd && !info._fromPro && (assistantWasMentioned || assistantWasQuoted || assistantTextMention)) {
       if (budy2.replaceAll('@' + _botShort, '').length > 2) {
         // Detectar tipo de mídia da mensagem atual
         const tipoMidiaAtual = info.message?.imageMessage ? 'imagem' :
