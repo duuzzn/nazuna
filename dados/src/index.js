@@ -5002,15 +5002,15 @@ Código: *${roleCode}*`,
     const assistantContextInfo = info.message?.extendedTextMessage?.contextInfo || info.message?.imageMessage?.contextInfo || info.message?.videoMessage?.contextInfo || {};
     const assistantBotIds = [nazu?.user?.id, nazu?.user?.lid, botNumber, _botShort]
       .filter(Boolean)
-      .map(id => String(id).split('@')[0].split(':')[0].replace(/\\D/g, ''))
+      .map(id => String(id).split('@')[0].split(':')[0].replace(/\D/g, ''))
       .filter(Boolean);
     const assistantMentionedIds = assistantContextInfo.mentionedJid || [];
     const assistantWasMentioned = assistantMentionedIds.some(id => {
-      const normalized = String(id).split('@')[0].split(':')[0].replace(/\\D/g, '');
+      const normalized = String(id).split('@')[0].split(':')[0].replace(/\D/g, '');
       return normalized && assistantBotIds.includes(normalized);
     }) || (menc_os2 && String(menc_os2) === String(botNumber));
     const assistantWasQuoted = assistantContextInfo.participant
-      ? assistantBotIds.includes(String(assistantContextInfo.participant).split('@')[0].split(':')[0].replace(/\\D/g, ''))
+      ? assistantBotIds.includes(String(assistantContextInfo.participant).split('@')[0].split(':')[0].replace(/\D/g, ''))
       : false;
     const assistantTextMention = _botShort && budy2.includes('@' + _botShort);
     // Responde quando for mencionada explicitamente ou quando responderem a uma mensagem dela.
