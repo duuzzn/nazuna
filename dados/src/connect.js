@@ -1402,9 +1402,9 @@ async function createBotSocket(authDir) {
                 throw new Error('Número ausente ou inválido. Configure NAZUNA_PHONE_NUMBER nas variáveis do serviço, incluindo código do país (somente dígitos).');
             }
 
-            // No Baileys, aguarde o evento qr: ele confirma que o handshake
-            // inicial terminou e que o socket está pronto para pedir o código.
-            // O evento "connecting" é cedo demais e pode resultar em Connection Closed.
+            // O Baileys permite solicitar o código quando a conexão começa
+            // a conectar OU quando emite o evento QR. Não espere só pelo QR.
+            console.log('[PAIRING] Aguardando o primeiro evento de conexão do WhatsApp...');
             await new Promise((resolve, reject) => {
                 let settled = false;
                 const finish = (error) => {
@@ -1415,10 +1415,16 @@ async function createBotSocket(authDir) {
                     error ? reject(error) : resolve();
                 };
                 const timeout = setTimeout(() => {
-                    finish(new Error('Tempo esgotado aguardando o evento QR para gerar o código de pareamento.'));
-                }, 45000);
-                const onConnectionUpdate = ({ qr, connection }) => {
-                    if (qr) finish();
+                    finish(new Error('Tempo esgotado aguardando o WhatsApp iniciar a conexão para gerar o código.'));
+                }, 60000);
+                const onConnectionUpdate = ({ qr, connection, isNewLogin }) => {
+                    console.log('[PAIRING] Evento recebido:', JSON.stringify({
+                        connection: connection || null,
+                        qrReceived: Boolean(qr),
+                        isNewLogin: Boolean(isNewLogin),
+                        wsReadyState: NazunaSock.ws?.readyState ?? null
+                    }));
+                    if (connection === 'connecting' || qr) finish();
                     else if (connection === 'close') {
                         finish(new Error('WhatsApp fechou a conexão antes de disponibilizar o pareamento.'));
                     }
@@ -1426,10 +1432,8 @@ async function createBotSocket(authDir) {
                 NazunaSock.ev.on('connection.update', onConnectionUpdate);
             });
 
-            if (NazunaSock.ws?.readyState !== undefined && NazunaSock.ws.readyState !== 1) {
-                throw new Error('WebSocket não está aberto após o evento QR; código de pareamento não será solicitado.');
-            }
-
+            await new Promise(resolve => setTimeout(resolve, 3000));
+            console.log('[PAIRING] Solicitando código para o número configurado...');
             const rawCode = await NazunaSock.requestPairingCode(phoneNumber);
             const formattedCode = rawCode?.match(/.{1,4}/g)?.join('-') || rawCode;
             console.log(`🔑 Código de pareamento: ${formattedCode}`);
