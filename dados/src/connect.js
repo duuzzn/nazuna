@@ -1428,7 +1428,7 @@ async function createBotSocket(authDir) {
         // Persiste atualizações de credenciais durante o pareamento.
         NazunaSock.ev.on('creds.update', saveCreds);
 
-        if (codeMode && !NazunaSock.authState.creds.registered) {
+        if (codeMode && !NazunaSock.authState.creds.registered && process.env.NAZUNA_PAIRING_PAUSED !== '1') {
             let phoneNumber = process.env.NAZUNA_PHONE_NUMBER || '';
             if (!phoneNumber && process.stdin.isTTY) {
                 console.log('📱 Insira o número de telefone com código do país (ex: 5511999999999): ');
@@ -1448,6 +1448,8 @@ async function createBotSocket(authDir) {
             const formattedCode = rawCode?.match(/.{1,4}/g)?.join('-') || rawCode;
             console.log(`🔑 Código de pareamento: ${formattedCode}`);
             console.log('📲 No WhatsApp, abra Aparelhos conectados > Conectar aparelho > Conectar com número de telefone e informe o código imediatamente.');
+        } else if (codeMode && !NazunaSock.authState.creds.registered) {
+            console.log('[PAIRING] Solicitação pausada por configuração; aguardando liberação manual após o cooldown do WhatsApp.');
         }
 
         NazunaSock.ev.on('groups.update', async (updates) => {
