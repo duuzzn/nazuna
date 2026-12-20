@@ -1387,6 +1387,10 @@ async function createBotSocket(authDir) {
             logger
         });
 
+        // Registra a persistência antes de iniciar o pareamento para não perder
+        // atualizações de credenciais emitidas durante o vínculo do aparelho.
+        NazunaSock.ev.on('creds.update', saveCreds);
+
         if (codeMode && !NazunaSock.authState.creds.registered) {
             let phoneNumber = process.env.NAZUNA_PHONE_NUMBER || '';
             if (!phoneNumber && process.stdin.isTTY) {
@@ -1397,38 +1401,40 @@ async function createBotSocket(authDir) {
             if (!/^\d{10,15}$/.test(phoneNumber)) {
                 throw new Error('Número ausente ou inválido. Configure NAZUNA_PHONE_NUMBER nas variáveis do serviço, incluindo código do país (somente dígitos).');
             }
-            // Aguarda o socket iniciar a conexão antes de solicitar o código.
-            await new Promise((resolve, reject) => {
-                const timeout = setTimeout(() => {
-                    NazunaSock.ev.off('connection.update', onConnectionUpdate);
-                    reject(new Error('Tempo esgotado aguardando o socket conectar para gerar o código.'));
-                }, 30000);
 
-                const onConnectionUpdate = ({ connection, qr }) => {
-                    if (connection === 'connecting' || qr) {
-                        clearTimeout(timeout);
-                        NazunaSock.ev.off('connection.update', onConnectionUpdate);
-                        resolve();
-                    } else if (connection === 'close') {
-                        clearTimeout(timeout);
-                        NazunaSock.ev.off('connection.update', onConnectionUpdate);
-                        reject(new Error('WhatsApp fechou a conexão antes de gerar o código de pareamento.'));
+            // Solicita o código assim que o WebSocket começa a conectar.
+            // Não aguarda 5s adicionais: nesse intervalo o WhatsApp pode encerrar
+            // o socket e devolver um código que já nasce inutilizável.
+            await new Promise((resolve, reject) => {
+                let settled = false;
+                const finish = (error) => {
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(timeout);
+                    NazunaSock.ev.off('connection.update', onConnectionUpdate);
+                    error ? reject(error) : resolve();
+                };
+                const timeout = setTimeout(() => {
+                    finish(new Error('Tempo esgotado aguardando o socket conectar para gerar o código.'));
+                }, 30000);
+                const onConnectionUpdate = ({ connection }) => {
+                    if (connection === 'connecting') finish();
+                    else if (connection === 'close') {
+                        finish(new Error('WhatsApp fechou a conexão antes de gerar o código de pareamento.'));
                     }
                 };
-
                 NazunaSock.ev.on('connection.update', onConnectionUpdate);
             });
 
-            // Dá tempo para o handshake WebSocket estabilizar.
-            await new Promise(resolve => setTimeout(resolve, 5000));
+            if (NazunaSock.ws?.readyState !== undefined && NazunaSock.ws.readyState !== 1) {
+                throw new Error('WebSocket não está aberto; código de pareamento não será solicitado.');
+            }
 
             const rawCode = await NazunaSock.requestPairingCode(phoneNumber);
             const formattedCode = rawCode?.match(/.{1,4}/g)?.join('-') || rawCode;
             console.log(`🔑 Código de pareamento: ${formattedCode}`);
-            console.log('📲 No WhatsApp, abra Aparelhos conectados > Conectar aparelho > Conectar com número de telefone e informe o código.');
+            console.log('📲 No WhatsApp, abra Aparelhos conectados > Conectar aparelho > Conectar com número de telefone e informe o código imediatamente.');
         }
-
-        NazunaSock.ev.on('creds.update', saveCreds);
 
         NazunaSock.ev.on('groups.update', async (updates) => {
             if (!Array.isArray(updates) || updates.length === 0) return;
