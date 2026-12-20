@@ -1356,10 +1356,10 @@ async function createBotSocket(authDir) {
         await fs.mkdir(path.join(DATABASE_DIR, 'grupos'), { recursive: true });
         await fs.mkdir(authDir, { recursive: true });
 
-        // Reset autorizado pelo usuário: limpa a sessão antiga apenas uma vez.
-        // O marcador fica fora do volume de autenticação para impedir que reinícios
-        // apaguem novamente as novas credenciais geradas no pareamento.
-        const authResetMarker = path.join(DATABASE_DIR, '.nazuna-auth-reset-v1');
+        // O marcador precisa ficar DENTRO do volume persistente de autenticação.
+        // Assim ele sobrevive a novos deploys e impede que a sessão recém-pareada
+        // seja apagada novamente a cada reinicialização do container.
+        const authResetMarker = path.join(authDir, '.nazuna-auth-reset-v1');
         let authWasReset = false;
         try {
             await fs.access(authResetMarker);
