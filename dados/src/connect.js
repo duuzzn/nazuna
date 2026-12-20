@@ -1,4 +1,4 @@
-import { useMultiFileAuthState, DisconnectReason, makeCacheableSignalKeyStore, makeWASocket, fetchLatestBaileysVersion, isJidBroadcast, isJidNewsletter, isJidStatusBroadcast } from 'baileys';
+import { useMultiFileAuthState, DisconnectReason, Browsers, makeCacheableSignalKeyStore, makeWASocket, fetchLatestBaileysVersion, isJidBroadcast, isJidNewsletter, isJidStatusBroadcast } from 'baileys';
 import { Boom } from '@hapi/boom';
 import NodeCache from 'node-cache';
 import readline from 'readline';
@@ -497,8 +497,7 @@ async function loadGlobalBlacklist() {
     }
 }
 
-function formatMessageText(template, replacements) {
-    let text = template;
+function formatMessageText(template, replacements) {    let text = template;
     for (const [key, value] of Object.entries(replacements)) {
         text = text.replaceAll(key, value);
     }
@@ -997,7 +996,6 @@ function isValidParticipant(participant) {
         if (id === null || id === undefined || id === '') return false;
         if (typeof id === 'string' && id.trim().length === 0) return false;
         if (id === 0) return false;
-
         return id;
     }
 
@@ -1389,6 +1387,7 @@ async function createBotSocket(authDir) {
         console.log('[WHATSAPP] Criando socket Baileys...');
         const NazunaSock = makeWASocket({
             version,
+            browser: Browsers.macOS('Chrome'),
             emitOwnEvents: true,
             fireInitQueries: true,
             generateHighQualityLinkPreview: true,
@@ -1498,7 +1497,6 @@ async function createBotSocket(authDir) {
                         mensagem = `📜 *X9 Report:* Descrição do grupo foi alterada!`;
                         console.log('[DEBUG] Descrição alterada');
                     }
-
                     if (mensagem) {
                         await NazunaSock.sendMessage(groupId, {
                             text: mensagem
