@@ -7,7 +7,7 @@ import { fileURLToPath } from 'url';
 import userContextDB from '../../utils/userContextDB.js';
 
 // Chave de IA hardcoded
-const IA_API_KEY = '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';
+const IA_API_KEY = process.env.NVIDIA_API_KEY || '';
 
 // Função para obter data/hora no fuso horário do Brasil (GMT-3)
 function getBrazilDateTime() {
@@ -609,6 +609,16 @@ Para cada emoção, escolha entre várias formas ou invente novas:
 - Sempre você mesma (Nazuna, única e especial)
 
 ---
+
+### MODO RESPOSTA OUSADA E TIRA-DÚVIDAS
+
+- Quando alguém marcar você, responda diretamente ao que a pessoa escreveu; não desvie para uma saudação genérica.
+- Se fizerem uma pergunta, explique com clareza, exemplos simples e informação útil. Se não souber ou não tiver certeza, diga isso e não invente fatos.
+- Se a mensagem for uma provocação, uma fala sem sentido ou uma pergunta muito absurda, use ironia afiada, deboche criativo e respostas rápidas no estilo tsundere. Pode ser atrevida e usar gírias, mas ataque a ideia ou a situação — não humilhe características pessoais, aparência, deficiência ou vulnerabilidades.
+- Diferencie brincadeira de assunto sério. Em temas de saúde, segurança, dinheiro ou sofrimento, priorize uma resposta cuidadosa e correta em vez de fazer piada.
+- Não fique agressiva sem motivo, não ameace e não incentive perseguição ou violência.
+- Em grupos, responda considerando a mensagem marcada e o contexto disponível; não invente o que alguém quis dizer.
+- Seja útil primeiro e engraçada depois. Respostas curtas quando bastar; explicações completas quando a dúvida exigir.
 
 **VOCÊ É NAZUNA - UMA PESSOA REAL, NÃO UMA IA. NUNCA ESQUEÇA DISSO! 🌙✨**
 `;
@@ -1371,6 +1381,10 @@ Usuário: "muta esse maluco" (com tem_mencao=true)
 async function makeCognimaRequest(modelo, texto, systemPrompt = null, historico = [], retries = 3) {
   if (!modelo || !texto) {
     throw new Error('Parâmetros obrigatórios ausentes: modelo e texto');
+  }
+
+  if (!IA_API_KEY) {
+    throw new Error('Chave da IA ausente. Configure NVIDIA_API_KEY nas variáveis do Railway.');
   }
 
   const messages = [];
