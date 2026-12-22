@@ -26,6 +26,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 const chessPagePath = join(__dirname, 'assets', 'htmls', 'chess.html');
+const doomsdayPagePath = join(__dirname, 'assets', 'htmls', 'avengers-doomsday.html');
 const rpgPagePath = join(__dirname, 'assets', 'htmls', 'rpg.html');
 const handleRpgHttp = createRpgHttpHandler({ rpgWeb, rpgPagePath });
 const chessHttpServer = createServer(async (req, res) => {
@@ -64,6 +65,11 @@ const chessHttpServer = createServer(async (req, res) => {
       const body = JSON.parse(raw || '{}');
       const result = chessWeb.webMove(api[1], body.from, body.to, body.promotion || '');
       return result.success ? json(200, result) : json(400, { error:result.message || 'Jogada recusada.' });
+    }
+    if (req.method === 'GET' && (url.pathname === '/games/doomsday' || url.pathname === '/games/doomsday/')) {
+      const html = await fs.readFile(doomsdayPagePath, 'utf8');
+      res.writeHead(200, { 'content-type':'text/html; charset=utf-8', 'cache-control':'no-store', 'x-content-type-options':'nosniff' });
+      return res.end(html);
     }
     return json(404, { error:'Não encontrado.' });
   } catch (error) {
