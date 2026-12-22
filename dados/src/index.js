@@ -30405,7 +30405,7 @@ ${prefix}setpersonalidade kuudere | Você é uma garota fria e inteligente chama
       case 'herois':
       case 'jogoavengers': {
         const publicBase = String(process.env.NAZUNA_PUBLIC_URL || 'https://nazuna-production.up.railway.app').replace(/\/+$/, '');
-        await reply('🎮 *ÚLTIMO CONFRONTO — JOGO HTML*\\n\\nEscolha seu herói e enfrente o Doutor Destino direto no navegador do celular ou computador:\\n' + publicBase + '/games/doomsday\\n\\nControles e instruções estão dentro do jogo. Boa batalha! ⚡');
+        await reply('🎮 *ÚLTIMO CONFRONTO — JOGO HTML*\n\nEscolha seu herói e enfrente o Doutor Destino direto no navegador do celular ou computador:\n' + publicBase + '/games/doomsday\n\nControles e instruções estão dentro do jogo. Boa batalha! ⚡');
         break;
       }
 
