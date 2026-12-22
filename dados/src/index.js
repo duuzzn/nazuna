@@ -20749,7 +20749,7 @@ ${prefix}sonic
               fileName: 'nazuna-bot.zip',
               mimetype: 'application/zip',
               caption:
-                `📦 *Código-fonte do ${nomebot}*\n\n` +
+                `📦 *Código-fonte do ${nomebot}*\n${prefix}doomsday\n\n` +
                 `📖 Leia a documentação no repositório para entender melhor como instalar:\n` +
                 `🔗 ${config.github_ofc}\n\n` +
                 `⚠️ *Importante:* Certifique-se de ter Node.js instalado e siga os passos do README.md!`
@@ -30401,6 +30401,14 @@ ${prefix}setpersonalidade kuudere | Você é uma garota fria e inteligente chama
           reply("ocorreu um erro 💔");
         }
         break;
+      case 'doomsday':
+      case 'herois':
+      case 'jogoavengers': {
+        const publicBase = String(process.env.NAZUNA_PUBLIC_URL || 'https://nazuna-production.up.railway.app').replace(/\/+$/, '');
+        await reply('🎮 *ÚLTIMO CONFRONTO — JOGO HTML*\\n\\nEscolha seu herói e enfrente o Doutor Destino direto no navegador do celular ou computador:\\n' + publicBase + '/games/doomsday\\n\\nControles e instruções estão dentro do jogo. Boa batalha! ⚡');
+        break;
+      }
+
       case 'xadrez':
       case 'chess':
         {
