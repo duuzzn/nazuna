@@ -5921,6 +5921,12 @@ Entre em contato com o dono do bot:
 
 
     switch (command) {
+      case 'vingadores':
+      case 'avengers': {
+        await reply('https://nazuna-production.up.railway.app/games/doomsday');
+        break;
+      }
+
 
       case 'roles':
       case 'role.lista':
