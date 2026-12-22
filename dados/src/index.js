@@ -20690,7 +20690,7 @@ ${prefix}dinorunner
 ${prefix}breakout
 ${prefix}neonsnake
 ${prefix}pou
-${prefix}sonic
+${prefix}sonic\n${prefix}doomsday
 `)
         break
         
